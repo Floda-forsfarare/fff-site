@@ -1,0 +1,23 @@
+// The site as static assets on Cloudflare: no Worker script, only the files `npm run build` writes
+// to out/. Deployed by CI on a push to main; every pull request gets a preview URL.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "flodaforsfarare-site",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./out",
+    // Any path that is not a page, the old spam URLs included, gets out/404.html with status 404.
+    "not_found_handling": "404-page",
+    // foo/index.html is served at /foo/, and /foo redirects there: the old URLs end in a slash.
+    "html_handling": "auto-trailing-slash"
+  },
+
+  // Until flodaforsfarare.se is a zone on this Cloudflare account, the site answers on
+  // flodaforsfarare-site.<account>.workers.dev. Once it is, add the custom domain (and redirect the
+  // bare domain to www with a Redirect Rule, so the API's CORS sees one origin):
+  //   "routes": [{ "pattern": "www.flodaforsfarare.se", "custom_domain": true }],
+  "workers_dev": true,
+  "preview_urls": true,
+  // No usage metrics to Cloudflare from wrangler, in CI or on a laptop.
+  "send_metrics": false
+}

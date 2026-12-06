@@ -1,0 +1,379 @@
+# Running the club's website
+
+How flodaforsfarare.se is run: what runs where, who owns which account, where the secrets are,
+which DNS records exist, and how the move from Loopia is done. Written for the board; nothing here
+needs programming. Last checked: 2026-11-24.
+
+## What runs where
+
+| Part | Service and plan | Repository | What it costs |
+|---|---|---|---|
+| The website | Cloudflare Workers, static assets (Free) | `flodaforsfarare-site` | Nothing |
+| The membership API (form, mail queue) | Cloudflare Workers, one Worker plus an hourly cron (Free) | `fff-api` | Nothing |
+| Database (the mail queue; the card flow's member registry, unused while payment is by hand) | Neon Postgres (Free) | `fff-api` (`migrations/`) | Nothing |
+| Mail the service sends (signup confirmations, receipts) | Resend (Free: 100 a day, 3,000 a month) | `fff-api` | Nothing |
+| Signups, until our own registry takes over | The board's Google spreadsheet, tab "Anmälningar 2027" (tab `Test` during the test period) | `fff-api` | Nothing |
+| Logs and alerts | Grafana Cloud (Free) and Cloudflare's Workers Logs | `fff-api` | Nothing |
+| Code, deploys and previews | GitHub, GitHub Actions | both | Nothing |
+| Clubhouse keys, for every member (the gym inside has a code lock of its own, its code given in the gym's Messenger group) | Parakey (made by the API at signup, for the addresses in `PARAKEY_ALLOWED_EMAILS`; removed by hand) | `fff-api` | The club's Parakey plan |
+| Card and Swish payment (not taken live, the board's decision of 2026-11-30; kept for a later trial) | Stripe | `fff-api` | Stripe's fee per payment |
+| Newsletters and mass mailings | IdrottsArenan, **never** this service | none | Included in membership of the federation |
+| The domain name | Loopia, as registrar only | none | The yearly domain fee |
+| DNS | Cloudflare, once moved (see the checklist) | none | Nothing |
+| info@ and other mailboxes | To be decided: Google Workspace for Nonprofits, or Cloudflare Email Routing | none | Nothing |
+
+Free plans have limits that this club stays far below. Two are worth knowing: Resend sends at most
+100 mails per day (the service stops at 95 and sends the rest the next day), and Neon's free compute
+sleeps when idle, so the first query after a quiet spell takes a second longer.
+
+## Accounts and who owns them
+
+Every account belongs to the club, not to a person: it is registered on a club address, has at
+least two board members as administrators, and has two-step sign-in switched on. When someone
+leaves the board, they are removed and someone else is added; nothing has to be moved.
+
+| Service | Registered on | Administrators | Two-step sign-in |
+|---|---|---|---|
+| Cloudflare | a club address | two from the board | required |
+| Neon | a club address | two from the board | required |
+| Resend | a club address | two from the board | required |
+| Stripe (test mode, for a card trial) | a club address | two from the board | required |
+| GitHub (organisation owning both repositories) | a club address | two from the board | required |
+| Google (spreadsheet, service account) | the club's Google account | two from the board | required |
+| Grafana Cloud | a club address | two from the board | required |
+| Parakey | the club's account | as today | as available |
+| Loopia (domain only, after the move) | the club's customer number | two from the board | as available |
+
+Fill in the names in the club's own records, not here: this file is public with the code.
+
+## Where the secrets are
+
+A secret is never written in the code, in this file, in a chat or in an e-mail. Each lives in the
+service that uses it, and a copy in the club's password manager.
+
+| Secret | Used by | Kept in |
+|---|---|---|
+| `DATABASE_URL` (Neon, pooled) | the API Worker | Worker secret |
+| `DATABASE_URL_UNPOOLED` (Neon, direct) | migrations in CI | GitHub environment `production` (fff-api) |
+| `RESEND_API_KEY` ("Sending access", flodaforsfarare.se only) | the API Worker | Worker secret |
+| `GOOGLE_SHEET_ID`, `GOOGLE_CLIENT_EMAIL`, `GOOGLE_PRIVATE_KEY` | the API Worker | Worker secrets |
+| `OTLP_TOKEN` (Grafana, logs:write only) | the API Worker | Worker secret |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (card payment only) | the API Worker | Worker secrets |
+| `SEALING_KEY` (card payment only; seals the personnummer, unreadable without it) | the API Worker | Worker secret, and the password manager first |
+| `PARAKEY_TOKEN`, `PARAKEY_ALLOWED_EMAILS` (clubhouse keys at signup) | the API Worker | Worker secrets |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | deploys from CI | GitHub repository secrets (both repositories) |
+
+Plain settings (the site's address, the sender, the spreadsheet's tab) are in each repository's
+`wrangler.jsonc` and need no secrecy.
+
+Setting a Worker secret, from the `fff-api` folder, after signing in with `npx wrangler login`:
+
+```bash
+# wrangler secret put: store an encrypted secret on the Worker named in wrangler.jsonc
+# The pipe | hands the value from the password manager on stdin, so it is never typed or shown
+pass show fff/resend-api-key | npx wrangler secret put RESEND_API_KEY
+```
+
+## How changes go live
+
+1. A change is made on a branch and a pull request is opened on GitHub.
+2. CI checks it: lint (site), types, tests, and a full build. The site's pull request also gets a
+   preview address, shown in the CI log, built without the API so its form says signup is closed.
+   The API has no preview: it would share production's secrets and write to the real spreadsheet.
+3. When the pull request is merged to `main`, CI deploys: the site straight away; the API after
+   applying any new database migrations to Neon.
+
+A migration must work with the code that is still running, because it runs just before the new
+code goes out: add a column first, stop using it later, remove it in a later release.
+
+Nothing is deployed from a laptop. To undo a deploy, revert the change on GitHub and merge.
+
+## DNS records
+
+DNS moves from Loopia to Cloudflare (the free plan), because a Cloudflare Worker can only answer on
+a domain whose DNS Cloudflare runs. The domain itself stays registered at Loopia.
+
+**DNSSEC is switched on at Loopia today.** It must be switched off at Loopia, and a day must pass,
+before the name servers change; otherwise the whole domain, mail included, stops resolving for
+most Swedish internet providers. It is switched on again in Cloudflare after the move.
+
+### Records to carry over, as they are today at Loopia
+
+Mail stays at Loopia until it has a new home, so its records are copied exactly, as "DNS only"
+(grey cloud, not proxied).
+
+| Name | Type | Value | Note |
+|---|---|---|---|
+| `@` | MX 10 | `mailcluster.loopia.se` | until mail moves |
+| `@` | MX 20 | `mail2.loopia.se` | until mail moves |
+| `@` | TXT | `v=spf1 include:spf.loopia.se -all` | the one SPF record; see below |
+| `loopiadkim1713195990._domainkey` | TXT | Loopia's DKIM key, copied whole | until mail moves |
+| `_dmarc` | TXT | `v=DMARC1; p=none` | keep; add `rua=` later for reports |
+| `_autodiscover._tcp` | SRV | `0 1 443 autodiscover.loopia.com` | mail clients; until mail moves |
+| `autoconfig`, `imap`, `pop3`, `smtp`, `mail`, `mail2`, `webmail`, `webbmail` | CNAME | as at Loopia | mail clients; until mail moves |
+
+### Records not carried over
+
+| Name | Why |
+|---|---|
+| `*` (A 194.9.94.85, 194.9.94.86) | A wildcard: makes every made-up name answer. Nothing needs it. |
+| `@` and `www` (A 93.188.2.51, AAAA 2a02:250:0:8::51) | The old WordPress host. Replaced by the Worker's custom domains. |
+| `NS ns1/ns2.loopia.se` | Cloudflare's own name servers take their place. |
+
+The zone was checked on 2026-11-24: every record pointed to Loopia, nothing foreign was found. Since
+2026-11-30 it also holds Resend's records (`send`, `rsend`, `resend._domainkey`, under "Records to
+add").
+
+### Records to add
+
+| Name | Type | Value | Added by |
+|---|---|---|---|
+| `www` | Worker custom domain | the site's Worker | Cloudflare, when the custom domain is added in `wrangler.jsonc` |
+| `@` | AAAA `100::`, proxied | a placeholder address: a Redirect Rule only runs on proxied traffic, so the bare domain needs a proxied record to answer | Cloudflare dashboard |
+| `@` | Redirect Rule to `www`, keeping the path and query | Applies only when the hostname equals `flodaforsfarare.se` (never to `www` or `api`): Cloudflare's "Redirect from root to WWW" template, or the expression `concat("https://www.flodaforsfarare.se", http.request.uri.path)` with "Preserve query string" on | Cloudflare dashboard: one address, so the API's CORS sees one origin, and old links to the bare domain land on the same page |
+| `api` | Worker custom domain | the API's Worker | Cloudflare, as above |
+| `send` | CNAME, DNS only | `send.forge.rmta.net` (as Resend shows it) | from Resend's domain page |
+| `rsend` | CNAME, DNS only | `rsend-euw1.forge.rmta.net` (as Resend shows it) | from Resend's domain page |
+| `resend._domainkey` | TXT | Resend's DKIM key | from Resend's domain page |
+| `_dmarc` | TXT | `v=DMARC1; p=none; rua=mailto:<a club address>` | when someone will read the reports |
+
+Copy Resend's values from its dashboard rather than from this table: they are per domain and region
+(this table first listed an MX and a TXT on `send` that Resend never asked for). Choose the EU region
+when adding the domain in Resend. The two CNAMEs stay DNS only in Cloudflare: proxied,
+they would answer with Cloudflare's addresses instead of Resend's names, and sending stops.
+
+**One SPF record only.** A domain may have exactly one SPF record on each name. Resend's SPF lives
+on `send.flodaforsfarare.se`, not on the bare domain, so the bare domain's SPF does not mention
+Resend. The bare domain's record lists whoever sends mail as `@flodaforsfarare.se` itself: Loopia
+today, the new mail provider after the move (for Google, `include:_spf.google.com`), and
+IdrottsArenan only if it sends with our domain as its envelope sender, which is to be checked with
+them. DMARC starts at `p=none` (report only), and is tightened once the reports show every sender
+passing.
+
+## Moving from Loopia: the checklist
+
+In this order. The web hotel is cancelled last, and only once the site and info@ work elsewhere.
+The domain registration is never cancelled.
+
+**Now, whatever else happens**
+- [ ] Change the Loopia customer password, switch on two-step sign-in, and change every other
+      password there (FTP, database, mailboxes): the old WordPress site was compromised.
+- [ ] Check every mail forward at Loopia goes to an address the board knows.
+- [ ] Export the zone ("Exportera som zonfil till BIND") and keep the file with the club's records.
+
+**Accounts and the first deploy**
+- [ ] Cloudflare, Neon, Resend, GitHub: on club addresses, two administrators, two-step sign-in.
+- [ ] Both repositories pushed to the club's GitHub organisation.
+- [ ] GitHub secrets set (see "Where the secrets are"); Worker secrets set. Leave the site's
+      variable `IMAGE_TRANSFORMS` unset for now: it belongs to the DNS step. `MEMBER_API` is set in
+      the test period below.
+- [ ] Choose the account's `workers.dev` subdomain in Cloudflare (Workers & Pages, Account details;
+      this club's is `flodaforsfarare`). A Worker answers on `<name>.<subdomain>.workers.dev`: the
+      site on `flodaforsfarare-site.flodaforsfarare.workers.dev`, the API on
+      `fff-api.flodaforsfarare.workers.dev`. With another subdomain, use its addresses below.
+- [ ] Merge to `main`: CI deploys the API and the site on their `workers.dev` addresses. Until this
+      first deploy has made the site's Worker, a pull request's preview job fails ("Worker does not
+      yet exist"); merge the first change without waiting for it.
+- [ ] Check the site loads on its `workers.dev` address. Its form says signup is closed until the
+      test period below.
+
+**Test period, on `workers.dev`**
+- [ ] In the board's spreadsheet, duplicate the tab "Anmälningar 2027", name the copy `Test`, and
+      delete its rows below the headings. Test signups land there, never in the real tab.
+- [ ] `fff-api`'s `wrangler.jsonc` points the API at the test: `SITE_ORIGIN` is the site's
+      `workers.dev` address and `GOOGLE_SHEET_TAB` is `Test`. Merged to `main`, it is deployed.
+- [ ] Set the site repository's variable `MEMBER_API` to `https://fff-api.flodaforsfarare.workers.dev`,
+      then re-run the deploy job of the latest run on `main`: the variable is read only when the
+      site is built.
+- [ ] Open the form on the site's `workers.dev` address: it shows the memberships, not "Anmälan är
+      tillfälligt stängd". That proves `MEMBER_API` and `SITE_ORIGIN` match.
+- [ ] Sign up from the form, with one of Skatteverket's test personnummer (open data,
+      "Testpersonnummer" on skatteverket.se), never your own. The list starts with the 1890s, which
+      the form refuses: pick one born in a year that fits the age you test. The row lands in
+      `Test`, and the confirmation waits in the mail queue until Resend's domain is verified (Mail,
+      below). Until then the API logs `mail.paused` as an error every hour or two, and once more for
+      each test signup: expected. An alert rule set up meanwhile may leave out the event
+      `mail.paused` until Resend's domain is verified, and never all errors: that would also hide a
+      signup that fails.
+- The form is for testers only. Anyone who finds the address can sign up, and is shown the club's
+  real Swish and bankgiro with the real prices in `fff-api`'s `src/club.ts`. A payment for a
+  test signup is refunded whenever it arrives, also after the period (paying later offers a date in
+  January); with no row left by then, it is found from the payer's Swish or bank entry.
+
+**Mail**
+- [ ] Decide where info@ lives. Set it up there, and move old mail if it is to be kept.
+- [ ] Before verifying Resend's domain: every test confirmation still in the queue goes out within
+      about two hours of verifying it, at an hourly run (so no mail right after verifying is no sign
+      of failure). Empty the queue first in Neon's SQL editor (`delete from email_outbox;`),
+      unless the testers want those mails. After verification, a new test signup is mailed within
+      seconds.
+- [ ] Add Resend's records (`send`, `rsend`, `resend._domainkey`) and verify the domain in Resend: until
+      then the service's mail waits in its queue and is retried. Once it is verified, take
+      `mail.paused` back into any alert rule that left it out: from then on it means a key or the
+      domain needs a person, and every confirmation waits until someone acts.
+
+**Prices**
+- [x] The membership fees (the annual meeting of 2026, unchanged) and the season on sale (the next
+      one from 1 December, December free) in `fff-api`'s `src/club.ts` (2026-12-01).
+- [x] The gym prices for the season, the board's (2026-12-02), until it decides new ones: 800 kr
+      for adults and pensioners, 400 kr for juniors, nothing below 12 (only in an adult's company).
+
+**DNS**
+- [ ] Lower the TTL of Loopia's records a day ahead.
+- [ ] Switch off DNSSEC at Loopia; wait a day.
+- [ ] Add the domain to Cloudflare, import the exported zone file, then delete the records under
+      "Records not carried over", and compare what is left with "Records to carry over". Then check
+      that `send`, `rsend` and `resend._domainkey` came in with the import: a zone exported before
+      2026-11-30 lacks them, so export again or add them from "Records to add". `send` and `rsend`
+      must be DNS only, and `send` must hold nothing but its CNAME.
+- [ ] Change the name servers at Loopia to the two Cloudflare names.
+- [ ] Once Cloudflare shows the zone as active: switch on Image Transformations for the zone, add
+      the proxied `@` record (AAAA `100::`) and the redirect from the bare domain to `www` (both in
+      "Records to add").
+- [ ] End the test period, before the next step, in this order. If card payment was tried, finish
+      its last step first ("Switching on card and Swish payment", below): `PAYMENT` must be
+      `manual` again, or the next steps send real members to Stripe's test checkout. Then delete the
+      Worker secret `PARAKEY_ALLOWED_EMAILS` (`npx wrangler secret delete PARAKEY_ALLOWED_EMAILS`,
+      from the `fff-api` folder): without it the API gives no address a key, until "Clubhouse keys
+      at signup, for everyone" is done. Then remove the keys test signups made on Parakey's
+      "Access key": the ones whose alias tag starts with `floda-forsfarare-`. If Parakey shows no
+      alias tags, leave them: a test key stops working at the end of its season's year by itself,
+      and a guess could take a tester's own key. Then delete
+      the `Test` tab: from then on a test signup fails and queues no mail. Then empty the mail
+      queue in Neon's SQL editor (`delete from email_outbox;`): it removes what is still waiting,
+      while test mail already sent has gone out. Then, in `fff-api`'s `wrangler.jsonc`, set
+      `SITE_ORIGIN` back to `https://www.flodaforsfarare.se` and `GOOGLE_SHEET_TAB` back to
+      `Anmälningar 2027`, in the same change that adds the custom domains. The spreadsheet's
+      version history may still hold the test rows. A real personnummer in the `Test` tab, whoever
+      put it there, is a personal data incident for the board to handle, not a step in this list
+      (see "A test period on workers.dev", 2026-11-27, in `fff-api`'s DECISIONS.md).
+- [ ] Set the site repository's variables `MEMBER_API` to `https://api.flodaforsfarare.se` and
+      `IMAGE_TRANSFORMS` to `on`, then merge the change that adds the custom domains to both
+      `wrangler.jsonc` files. The variables are read only when the site is built: setting them
+      deploys nothing, so if they were set after the merge, re-run the deploy job of the latest run on
+      `main` (never an older run: it would deploy older code), or push a new commit to `main`.
+- [ ] Switch DNSSEC on in Cloudflare and add its DS record at Loopia.
+
+**Check, then close**
+- [ ] The site at https://www.flodaforsfarare.se, the old URLs, a 404 for anything else, the
+      security headers (`curl -D - https://www.flodaforsfarare.se/`), and the form: it shows the
+      memberships, loaded from `api.flodaforsfarare.se`. Nobody submits it as a test; the first real
+      signup is the first row in "Anmälningar 2027".
+- [ ] The bare domain: `https://flodaforsfarare.se/foreningen/` and `http://flodaforsfarare.se/foreningen/`
+      must both land on `https://www.flodaforsfarare.se/foreningen/`, not on the start page. If the
+      `http://` one does not, switch on "Always Use HTTPS" for the zone.
+- [ ] info@ receives and sends from its new home.
+- [ ] Remove WordPress, its database and its FTP users at Loopia; then cancel the web hotel,
+      keeping the domain.
+
+## Switching on card and Swish payment
+
+The board decided on 2026-11-30 not to take card payment live (`fff-api` DECISIONS.md): payment
+stays by hand, and the clubhouse key comes at signup ("Clubhouse keys at signup, for everyone",
+below). The card
+flow stays in `fff-api`, switched off by `PAYMENT` "manual" in its `wrangler.jsonc`, for a later
+trial. It was tried on 2026-11-29 with the steps below, by card only: Swish was not in Stripe's
+Dashboard. The last step, removing what the trial left, is still to do.
+
+**Trying it, during the test period only** (the form on `workers.dev`, signups in `Test`). With
+Stripe's test keys nobody can pay for real, so card with test keys must be off before real members
+use the form.
+
+- [ ] A Stripe account for the club: on a club address, two administrators, two-step sign-in. Switch
+      on card and Swish on the Payment methods page of the Dashboard's settings; Swish may need
+      Stripe to grant access first.
+- [ ] In Stripe's test mode: the secret key (`sk_test_…`), and a webhook endpoint to
+      `https://fff-api.flodaforsfarare.workers.dev/api/stripe/webhook` for the events
+      `checkout.session.completed` and `checkout.session.async_payment_succeeded`, with its signing
+      secret (`whsec_…`). Choose the payload format **Snapshot**, not the suggested Thin, and the
+      API version `fff-api` asks for (`STRIPE_API_VERSION` in `src/adapters/stripe.ts`, whose
+      comment says what to do if the Dashboard offers only a newer one). The API reads the payment
+      out of a Snapshot event and answers a Thin one without acting on it, so a paid signup would
+      get no membership, key or receipt.
+- [ ] The sealing key for the personnummer in the registry, into the password manager first:
+      without it they can never be read again (commands below).
+- [ ] Worker secrets, from the `fff-api` folder: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and
+      `SEALING_KEY`; for clubhouse keys also `PARAKEY_TOKEN` and `PARAKEY_ALLOWED_EMAILS` (the testers'
+      addresses, separated by commas; a secret, never in `wrangler.jsonc`).
+- [ ] In Parakey, note who already holds a key on the key "Access key", to compare with after the
+      trial.
+- [ ] Before card payment is tried again: the card flow in `fff-api` (`src/paid.ts`, `openDoors` and
+      the rows for the board) gives the clubhouse key to everyone, as payment by hand does since
+      2026-12-01. It still gives keys only with gym, while the form and the thanks page promise one
+      to every member.
+- [ ] Set `PAYMENT` to `card` in `fff-api`'s `wrangler.jsonc` and merge. The form then ends in
+      Stripe's checkout instead of the Swish and bankgiro details.
+- [ ] Pay once with Stripe's test card `4242 4242 4242 4242` (any future date, any CVC) and once with
+      Swish's test page. The `Test` tab gets the rows with "Betald" filled in. The receipt waits in
+      the mail queue until Resend's domain is verified. Once the card flow is fixed as above, a paid
+      signup gets one clubhouse key per address in `PARAKEY_ALLOWED_EMAILS`, gym or not: a child
+      without an address of their own, and people who gave the same one, share a key.
+- [ ] Before the test period ends: set `PAYMENT` back to `manual` and merge. In Parakey, remove the
+      keys the test payments made: on the key "Access key", the ones whose alias tag starts with
+      `floda-forsfarare-`. If Parakey shows no alias tags, leave them: they stop working at the end
+      of their season's year by themselves. Then empty the registry of test signups in Neon's SQL editor
+      (`truncate household, person, payment, federation_outbox;`): they are all tests, and paid ones
+      would otherwise stay as members.
+
+**Going live with card** is not planned. Should the board take it up again, it gets its own
+checklist then. Until then `PAYMENT` stays `manual`.
+
+```bash
+# openssl rand -base64 32: 32 random bytes written as base64, the sealing key
+# pass insert -m: store what comes on stdin as one entry, without showing it
+openssl rand -base64 32 | pass insert -m fff/sealing-key
+
+# wrangler secret put: store an encrypted secret on the Worker named in wrangler.jsonc
+# pass show ... | head -1: the stored key's first line, handed over on stdin so it is never shown
+pass show fff/sealing-key | head -1 | npx wrangler secret put SEALING_KEY
+```
+
+## Clubhouse keys at signup, for everyone
+
+The API grants the clubhouse key at signup, before payment, to every member, gym or not (the board,
+2026-11-30 and 2026-12-01): one key per address, the member's own (required from 18) or the main
+contact's. Parakey sends its own invitation to an address it has no account for; one that already
+has an account finds the key in the app. The key stops working at the end of the season's year. The
+gym inside has a code lock of its own, and its code comes in the gym's Messenger group, not from
+the API. During the test period the key goes only to the testers' addresses in
+`PARAKEY_ALLOWED_EMAILS`, on the test key "Access key". For every member, once the test period has
+ended (a test signup must never get the members' key):
+
+- [ ] The board makes the key members get in Parakey: one for everyone, opening the clubhouse,
+      named "Medlemmar" (without a year: each member's key ends with its season anyway). It must
+      allow use through the API. Its id goes in `PARAKEY_ACCESS_ID` in `fff-api`'s `wrangler.jsonc`.
+- [ ] Check whether the club's Parakey plan costs more per user: every member gets a key now.
+- [ ] In the board's spreadsheet, rename the column "Gymnyckel till" to "Nyckel till", in
+      "Anmälningar 2027" and in `Test`: it now says where every member's key went.
+- [ ] Parakey approves the integration (`fff-api` TODO.md says what to send them).
+- [ ] Someone confirms that one key on a parent's account is what a child uses.
+- [ ] Then open it to everyone, from the `fff-api` folder:
+
+```bash
+# printf everyone: the value, without a trailing newline
+# wrangler secret put: replace the Worker's secret with what comes on stdin; the Worker reads it at
+#   the next request, no deploy needed
+printf everyone | npx wrangler secret put PARAKEY_ALLOWED_EMAILS
+```
+
+Until then a member's clubhouse key is made by hand in Parakey.
+
+## Day to day
+
+- A signup's confirmation is sent right after the signup, once its key step is done (at most 15
+  seconds, Parakey's time); a mail that fails is tried again at the hourly runs, at most two hours
+  apart. One that cannot be sent after eight attempts (about eight
+  hours) raises an alert in Grafana; so does anything else that needs a person.
+- Neon, Resend and Cloudflare each show their usage on their dashboard. If Resend's 100 a day is
+  ever close, that is the time to look at a paid plan; nothing else is near a limit. Neon's free
+  compute (100 CU-hours a month) holds because the API's cron runs hourly and the database sleeps
+  in between, using about 15. Every ten minutes would use about 90, too close; every minute about
+  180, and the database would stop for the rest of the month (`fff-api` DECISIONS.md, 2026-11-25).
+- Clubhouse keys: until "Clubhouse keys at signup, for everyone" is done, a new member's key is made
+  by hand in Parakey. After that the API makes it at signup, before payment, and nobody makes it by
+  hand as well, or there are two. Either way the board removes by hand, in Parakey, the key of a
+  signup not paid by its date and of a member who leaves. A member who never got Parakey's
+  invitation gets it again from the user's "Resend invitation" in Parakey's portal. A key Parakey refused raises an
+  alert: make it by hand. One Parakey did not answer for in time raises an alert that it may not
+  have been made: look in Parakey for a key on that address first, since the call may still have
+  made it.

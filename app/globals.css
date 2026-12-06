@@ -1,0 +1,1203 @@
+/*
+ * Floda Forsfarare: a trip journal along the river.
+ *
+ * Watercolor on warm paper, ink in deep blue, the clear watercolor blue of the river, and
+ * Falu red (the colour of Dalarna's houses and the clubhouse) for the one thing to do:
+ * join, and the waypoints on the route. The route is the only bold element; everything
+ * else stays quiet. System fonts only: no web fonts, no CDN.
+ */
+:root {
+  /* Sampled from the watercolors' own paper, so the art bleeds into the page without a seam. */
+  --paper: #f5ebda;
+  --paper-deep: #ede1cc;
+  --snapshot: #fcf8f0;
+  --ink: #1f3347;
+  --ink-soft: #4d5f70;
+  --blue: #2b5c8f; /* links and headings: about 6:1 on paper */
+  --river: #4a86c5; /* the watercolor blue: route, spine, washes; decorative only */
+  --mist: #cfe0ee;
+  --night: #1d3550;
+  --falu: #9e3b2b; /* paper text on it is about 7:1 */
+
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "URW Palladio L", P052, "Book Antiqua", Georgia, serif;
+  --measure: 38rem;
+  --wide: 75rem;
+  --gutter: 1rem;
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Moving between pages: the new page settles in, and jumps within a page glide. The header and
+   footer stay put, so only what actually changed moves. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  main > * {
+    animation: page-enters 0.4s ease-out;
+  }
+  .button,
+  .input,
+  .text-button,
+  .add-button {
+    transition: background-color 0.18s ease-out, color 0.18s ease-out, border-color 0.18s ease-out, box-shadow 0.18s ease-out;
+  }
+}
+@keyframes page-enters {
+  from {
+    opacity: 0;
+    translate: 0 0.6rem;
+  }
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 1.125rem/1.7 var(--serif);
+  background-color: var(--paper);
+  /* Paper grain: a faint noise so the flat background reads as the same paper as the art. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .27 0 0 0 0 .2 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  color: var(--blue);
+  margin: 0 0 0.45em;
+  text-wrap: balance;
+  /* Swedish compounds ("Forspaddlingsutrustning") are wider than a phone at heading size. */
+  hyphens: auto;
+  hyphenate-limit-chars: 10 4 4;
+  overflow-wrap: break-word;
+}
+h1 {
+  font-size: clamp(2.6rem, 4.5vw + 1.2rem, 4.6rem);
+}
+h2 {
+  font-size: clamp(1.9rem, 1.6vw + 1.2rem, 2.6rem);
+}
+h3 {
+  font-size: 1.4rem;
+  margin-top: 1.6em;
+}
+p {
+  margin: 0 0 1em;
+}
+
+a {
+  color: var(--blue);
+  text-decoration-color: color-mix(in srgb, var(--river) 70%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+a:hover {
+  color: var(--falu);
+  text-decoration-color: currentColor;
+}
+:focus-visible {
+  outline: 2px solid var(--falu);
+  outline-offset: 3px;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--gutter);
+  top: -3rem;
+  padding: 0.5rem 1rem;
+  background: var(--ink);
+  color: var(--paper);
+  z-index: 10;
+}
+.skip-link:focus {
+  top: var(--gutter);
+}
+
+.button {
+  display: inline-block;
+  padding: 0.65rem 1.5rem;
+  border-radius: 999px;
+  background: var(--falu);
+  color: var(--paper);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.button:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.button--small {
+  padding: 0.4rem 1.05rem;
+  font-size: 1rem;
+}
+
+/* Header */
+.site-header {
+  position: relative;
+  z-index: 3;
+}
+.site-header__inner {
+  max-width: var(--wide);
+  margin: 0 auto;
+  padding: 0.8rem var(--gutter);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-right: auto;
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 1.3rem;
+  line-height: 1.1;
+}
+.nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.nav a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.nav a:hover {
+  color: var(--falu);
+}
+.nav__row {
+  display: none;
+}
+.nav__disclosure summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 0.4rem 0.2rem;
+  white-space: nowrap;
+}
+.nav__disclosure summary::-webkit-details-marker {
+  display: none;
+}
+.nav__disclosure summary::after {
+  content: " ▾";
+  color: var(--river);
+}
+.nav__disclosure[open] summary::after {
+  content: " ▴";
+}
+.nav .nav__column {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  background: var(--paper);
+  border-bottom: 1px solid var(--mist);
+  padding: 0.25rem var(--gutter) 1rem;
+  box-shadow: 0 12px 24px -16px rgba(31, 51, 71, 0.4);
+}
+.nav__column a {
+  display: block;
+  padding: 0.65rem 0;
+  border-bottom: 1px dashed var(--mist);
+  font-size: 1.15rem;
+}
+
+/* Logo, name, "Meny" and "Bli medlem" need about 446px on one line; a 390px phone has
+   less. On narrow screens the name wraps onto two lines and the pieces tighten up. */
+@media (max-width: 30rem) {
+  .site-header__inner {
+    gap: 0.6rem;
+  }
+  .brand {
+    gap: 0.45rem;
+    font-size: 1.1rem;
+  }
+  .brand span {
+    max-width: 6em;
+  }
+  .brand img {
+    width: 36px;
+    height: 36px;
+  }
+  .button--small {
+    padding: 0.4rem 0.8rem;
+  }
+}
+
+/* Below about 352px even the two-line name does not fit beside the menu and the button. The logo
+   stands alone there; the name stays in the link for screen readers. */
+@media (max-width: 22rem) {
+  .brand span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 70rem) {
+  .nav__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.2rem;
+    font-size: 1.05rem;
+  }
+  .nav__disclosure {
+    display: none;
+  }
+}
+
+/* ---------- The voyage: the start page's valley with the route along the river ---------- */
+.voyage__art {
+  position: relative;
+  aspect-ratio: var(--art-ratio);
+}
+.voyage__art img {
+  object-fit: cover;
+}
+.voyage__title {
+  position: absolute;
+  top: 5%;
+  left: max(var(--gutter), 6%);
+  max-width: 34rem;
+}
+.voyage__title h1 {
+  color: var(--ink);
+  margin-bottom: 0.2em;
+}
+.voyage__title p {
+  font-size: clamp(1.15rem, 0.8vw + 0.9rem, 1.5rem);
+  font-style: italic;
+  color: var(--ink);
+}
+
+.voyage__route {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.voyage__reveal {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 70;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: route-draw 2.8s cubic-bezier(0.45, 0.05, 0.3, 1) 0.4s forwards;
+}
+.voyage__shadow,
+.voyage__path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 22 17;
+}
+.voyage__shadow {
+  stroke: rgba(31, 51, 71, 0.32);
+  stroke-width: 10;
+}
+.voyage__path {
+  stroke: var(--snapshot);
+  stroke-width: 5.5;
+}
+.voyage__ring {
+  fill: var(--falu);
+  stroke: var(--snapshot);
+  stroke-width: 6;
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: arrive 0.5s ease-out forwards;
+}
+
+/* Waypoints are paper tags tied to the route, like labels in a field journal. */
+.voyage__tags {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.voyage__tags li {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 1.3rem));
+  opacity: 0;
+  animation: arrive 0.5s ease-out forwards;
+}
+.voyage__tags a,
+.voyage__list a {
+  position: relative;
+  display: block;
+  padding: 0.3rem 0.85rem 0.3rem 1.45rem;
+  border-radius: 3px;
+  background: var(--snapshot);
+  color: var(--ink);
+  font-style: italic;
+  font-size: 1.05rem;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(31, 51, 71, 0.18), 0 6px 14px -8px rgba(31, 51, 71, 0.45);
+}
+.voyage__tags a::before,
+.voyage__list a::before {
+  content: "";
+  position: absolute;
+  left: 0.55rem;
+  top: 50%;
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  background: var(--paper-deep);
+  box-shadow: inset 0 0 0 1px rgba(31, 51, 71, 0.35);
+}
+.voyage__tags a:hover,
+.voyage__list a:hover {
+  background: var(--falu);
+  color: var(--paper);
+}
+.voyage__route--narrow,
+.voyage__tags--narrow {
+  display: none;
+}
+
+@keyframes route-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+/* Phones and tablets: the portrait painting of the same valley, with the route up its river. It
+   stops growing at 30rem, centered, so a tablet does not get a painting taller than its screen. */
+@media (max-width: 48rem) {
+  .voyage__art {
+    aspect-ratio: var(--art-ratio-phone);
+    max-width: 30rem;
+    margin-inline: auto;
+  }
+  /* Its sky runs into the corners in a cooler tone than the page, so all four edges fade out. */
+  .voyage__art img {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent),
+      linear-gradient(to bottom, transparent, #000 7%, #000 90%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent),
+      linear-gradient(to bottom, transparent, #000 7%, #000 90%, transparent);
+    mask-composite: intersect;
+  }
+  .voyage__route--wide,
+  .voyage__tags--wide {
+    display: none;
+  }
+  .voyage__route--narrow,
+  .voyage__tags--narrow {
+    display: block;
+  }
+  .voyage__tags--narrow a {
+    font-size: 0.95rem;
+    padding: 0.25rem 0.7rem 0.25rem 1.3rem;
+  }
+  .voyage__tags--narrow a::before {
+    left: 0.5rem;
+  }
+  /* This painting is shown at about half its pixel size, so its line is drawn twice as heavy. */
+  .voyage__route--narrow .voyage__reveal {
+    stroke-width: 60;
+  }
+  .voyage__route--narrow .voyage__shadow {
+    stroke-width: 22;
+    stroke-dasharray: 46 36;
+  }
+  .voyage__route--narrow .voyage__path {
+    stroke-width: 12;
+    stroke-dasharray: 46 36;
+  }
+  .voyage__route--narrow .voyage__ring {
+    stroke-width: 12;
+  }
+  /* The river runs up the picture, so tags hang beside their ring instead of above it. */
+  .voyage__tags--narrow li {
+    transform: translate(1.1rem, -50%);
+  }
+  .voyage__tags--narrow li.voyage__tag--left {
+    transform: translate(calc(-100% - 1.1rem), -50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voyage__reveal {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .voyage__ring,
+  .voyage__tags li {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/* Wide screens: the watercolors are about 1568 px wide (98rem). Beyond that they would be upscaled,
+   and the subpages' would shrink to a thin strip, so they stop growing and bleed into the paper. */
+.voyage,
+.page-head__art {
+  max-width: 98rem;
+  margin-inline: auto;
+}
+@media (min-width: 98rem) {
+  .voyage__art img,
+  .page-head__art img {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+  }
+}
+
+/* ---------- Stages: the start page's sections, strung along the route ---------- */
+.stages {
+  position: relative;
+  max-width: calc(var(--measure) + 4rem);
+  margin: 0 auto;
+  padding: 2.5rem var(--gutter) 3rem calc(var(--gutter) + 2.75rem);
+  list-style: none;
+}
+.stages::before,
+.waypoints::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 2rem;
+  width: 3px;
+  background: repeating-linear-gradient(to bottom, var(--river) 0 14px, transparent 14px 26px);
+}
+.stages::before {
+  left: calc(var(--gutter) + 0.75rem);
+}
+.stage {
+  position: relative;
+  padding: 1.5rem 0 2rem;
+}
+.stage::before,
+.waypoints li::before {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  background: var(--falu);
+  box-shadow: 0 0 0 4px var(--paper), 0 0 0 5px rgba(31, 51, 71, 0.25);
+}
+.stage::before {
+  left: calc(-2.75rem + 0.25rem);
+  top: 2.15rem;
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+/* ---------- Night: the join band ---------- */
+.night {
+  background: var(--night);
+  color: var(--paper);
+}
+.night__inner {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: clamp(3rem, 7vw, 5rem) var(--gutter);
+}
+.night h2 {
+  color: var(--mist);
+}
+.join {
+  display: grid;
+  gap: 2rem;
+  align-items: center;
+}
+.join .snapshot {
+  margin: 0 auto;
+}
+.join__body p {
+  font-size: clamp(1.3rem, 1vw + 1rem, 1.7rem);
+  line-height: 1.45;
+}
+/* Joining is the route's last stop: the waypoint's Falu red inside its paper ring. On phones it
+   spans the text column, so it is the obvious thing to tap. */
+.join .button {
+  display: block;
+  margin-top: 1.75rem;
+  padding: 0.85rem 1.5rem;
+  border: 3px solid var(--snapshot);
+  font-size: 1.3rem;
+  text-align: center;
+}
+.join .button:hover {
+  background: var(--snapshot);
+  color: var(--falu);
+}
+.join .button:focus-visible {
+  outline-color: var(--snapshot);
+  outline-offset: 4px;
+}
+@media (min-width: 52rem) {
+  .join {
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+  }
+  .join .button {
+    display: inline-block;
+    padding-inline: 3rem;
+  }
+}
+
+/* ---------- Signup: the way to membership, drawn as the route ---------- */
+/* Each part of the form is a stop on the same dashed river line the site uses everywhere. A stop
+   fills in Falu red once its part is complete; the next part only appears after that. */
+/* Sent to the form (#anmalan), the page stops with the "Anmälan" heading above it in view: the
+   heading's height (h2 size times its line height 1.12 and bottom margin 0.45em) plus some air. */
+.signup {
+  scroll-margin-top: calc(clamp(1.9rem, 1.6vw + 1.2rem, 2.6rem) * 1.57 + 1.5rem);
+}
+.signup__note {
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 1rem;
+  background: var(--snapshot);
+  border-left: 3px solid var(--river);
+  font-size: 1.05rem;
+}
+.signup__all {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.signup__route {
+  position: relative;
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0 0 0 2.6rem;
+}
+.signup__route::before {
+  content: "";
+  position: absolute;
+  left: 0.7rem;
+  top: 1.2rem;
+  bottom: 2rem;
+  width: 3px;
+  background: repeating-linear-gradient(to bottom, var(--river) 0 14px, transparent 14px 26px);
+}
+.signup__part {
+  position: relative;
+  padding: 0 0 2.25rem;
+}
+.signup__part::before {
+  content: "";
+  position: absolute;
+  left: -2.25rem;
+  top: 0.55rem;
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 3px var(--falu), 0 0 0 4px var(--paper);
+}
+.signup__part[data-done]::before {
+  background: var(--falu);
+  box-shadow: 0 0 0 4px var(--paper), 0 0 0 5px rgba(31, 51, 71, 0.25);
+}
+/* Motion in the form answers the visitor: what they just caused opens, a finished stop fills in
+   and settles, a new total ticks. Nothing moves on its own. */
+@media (prefers-reduced-motion: no-preference) {
+  .signup__part,
+  .signup__sum,
+  .person + .person,
+  .fields--guardian,
+  .groups,
+  .person--slim .field,
+  .receipt li,
+  .signup__received,
+  .signup__errors:not([hidden]) {
+    animation: part-opens 0.35s ease-out;
+  }
+  .signup__part::before {
+    transition: background-color 0.3s ease-out, box-shadow 0.3s ease-out;
+  }
+  .signup__part[data-done]::before {
+    animation: stop-reached 0.45s ease-out;
+  }
+  .plan {
+    transition: border-color 0.2s ease-out, translate 0.2s ease-out, box-shadow 0.2s ease-out;
+  }
+  .plan:hover {
+    translate: 0 -2px;
+  }
+  .plan:has(input:checked)::after {
+    animation: stop-reached 0.35s ease-out;
+  }
+  .amount--tick {
+    animation: amount-tick 0.4s ease-out;
+  }
+}
+@keyframes part-opens {
+  from {
+    opacity: 0;
+    translate: 0 0.5rem;
+  }
+}
+/* A part closing behind a fault: the opening in reverse, and it folds its height away so what is
+   below rises instead of jumping. Kept on the page for as long as this runs (CLOSE_MS). */
+@media (prefers-reduced-motion: no-preference) {
+  .signup__part[data-closing] {
+    display: grid;
+    grid-template-rows: 1fr;
+    animation: part-closes 0.35s ease-in forwards;
+  }
+  .signup__part[data-closing] > .signup__part-body {
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .signup__part[data-closing] {
+    display: none;
+  }
+}
+@keyframes part-closes {
+  to {
+    opacity: 0;
+    translate: 0 0.5rem;
+    grid-template-rows: 0fr;
+    padding-bottom: 0;
+  }
+}
+@keyframes stop-reached {
+  from {
+    scale: 0.4;
+  }
+  60% {
+    scale: 1.25;
+  }
+}
+@keyframes amount-tick {
+  from {
+    opacity: 0;
+    translate: 0 -0.4rem;
+    color: var(--falu);
+  }
+}
+.signup__part h3 {
+  margin: 0 0 0.75rem;
+}
+.signup__todo {
+  margin: 0.75rem 0 0;
+  font-size: 1rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+/* Form furniture: paper fields, ink labels, Falu red for what is chosen. */
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr));
+  gap: 0.9rem 1rem;
+}
+.fields--guardian {
+  margin-top: 1rem;
+}
+.fields--guardian .hint {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.field {
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+}
+.field__label {
+  font-size: 1rem;
+}
+.input {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  font: inherit;
+  font-size: 1.0625rem;
+  color: var(--ink);
+  background: var(--snapshot);
+  border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
+  border-radius: 6px;
+}
+.input:focus-visible {
+  outline: 2px solid var(--falu);
+  outline-offset: 1px;
+}
+.hint {
+  display: block;
+  font-size: 0.98rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+.check {
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-start;
+  margin: 0.6rem 0;
+  cursor: pointer;
+}
+.check input {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.35rem;
+  accent-color: var(--falu);
+}
+/* The paddling groups, under "Vill träna paddling": a grid of equal columns, so every box lines up
+   with the one above it, two side by side where there is room and one on a phone. A thin rule ties
+   them to the choice they belong to. */
+.groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
+  gap: 0.1rem 1.5rem;
+  align-items: start;
+  margin: -0.1rem 0 0.6rem 0.55rem;
+  padding-left: 1.2rem;
+  border-left: 2px solid color-mix(in srgb, var(--river) 40%, transparent);
+}
+.groups .hint {
+  font-size: 0.92rem;
+  line-height: 1.35;
+}
+
+/* Memberships are paper tags; the chosen one gets the route's Falu ring. */
+.plans {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.plan {
+  position: relative;
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.8rem 2.2rem 0.9rem 1rem;
+  background: var(--snapshot);
+  border: 2px solid transparent;
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgba(31, 51, 71, 0.14), 0 8px 18px -14px rgba(31, 51, 71, 0.5);
+  cursor: pointer;
+}
+.plan input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.plan:has(input:checked) {
+  border-color: var(--falu);
+}
+.plan:has(input:checked)::after {
+  content: "";
+  position: absolute;
+  top: 0.95rem;
+  right: 0.9rem;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  background: var(--falu);
+  box-shadow: 0 0 0 3px var(--snapshot), 0 0 0 4px rgba(31, 51, 71, 0.25);
+}
+.plan:has(input:focus-visible) {
+  outline: 2px solid var(--falu);
+  outline-offset: 3px;
+}
+.plan__name {
+  font-size: 1.3rem;
+  color: var(--blue);
+}
+.plan__price {
+  font-variant-numeric: tabular-nums;
+}
+.plan__note {
+  font-size: 0.95rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+/* A person is a page of their own in the journal. */
+.person {
+  min-width: 0;
+  margin: 0 0 1rem;
+  padding: 0.9rem 1rem 1rem;
+  background: var(--paper-deep);
+  border: 0;
+  border-radius: 6px;
+}
+.person legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin-bottom: 0.6rem;
+  font-size: 1.25rem;
+  color: var(--blue);
+}
+.person legend + * {
+  clear: both;
+}
+.person--slim .check:first-of-type {
+  margin-top: 0;
+}
+/* Every group the same, Fors too: the rule above, meant for the card's first box, would otherwise
+   lift the first group above the one beside it. Same specificity, so it has to come after. */
+.person--slim .groups .check {
+  margin: 0.35rem 0;
+}
+.text-button,
+.add-button {
+  font: inherit;
+  color: var(--blue);
+  cursor: pointer;
+}
+.text-button {
+  margin-top: 0.75rem;
+  padding: 0;
+  font-size: 1rem;
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--river) 45%, transparent);
+  text-underline-offset: 0.2em;
+}
+.add-button {
+  padding: 0.55rem 1.1rem;
+  background: transparent;
+  border: 2px dashed var(--river);
+  border-radius: 999px;
+}
+.text-button:hover,
+.add-button:hover {
+  color: var(--falu);
+}
+
+/* The running total follows the visitor down the form until the receipt takes over. */
+.signup__sum {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 0 -2.6rem;
+  padding: 0.6rem 0 0.6rem 2.6rem;
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
+  border-top: 1px dashed var(--river);
+}
+
+/* The receipt: a slip of paper taped into the journal, like the photographs. */
+.receipt {
+  position: relative;
+  margin: 1.25rem 0 1rem;
+  padding: 1.1rem 1.25rem 0.75rem;
+  background: var(--snapshot);
+  box-shadow: 0 1px 2px rgba(31, 51, 71, 0.14), 0 14px 28px -16px rgba(31, 51, 71, 0.5);
+  rotate: -0.6deg;
+}
+.receipt::before {
+  content: "";
+  position: absolute;
+  top: -0.7rem;
+  left: 50%;
+  width: 5rem;
+  height: 1.4rem;
+  translate: -50% 0;
+  rotate: 2deg;
+  background: color-mix(in srgb, var(--mist) 80%, transparent);
+}
+.receipt ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.receipt li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px dashed var(--mist);
+}
+.receipt .receipt__total {
+  padding-top: 0.6rem;
+  font-size: 1.3rem;
+  border-bottom: 0;
+}
+.amount {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* The last page: how to pay. It takes focus when it appears, which is not something to outline. */
+.signup__received:focus {
+  outline: none;
+}
+.signup__errors {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  background: var(--snapshot);
+  border-left: 3px solid var(--falu);
+}
+.signup__errors ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+.signup__errors p {
+  margin: 0 0 0.4rem;
+}
+/* Paying is the last stop: the waypoint's Falu red in its ring, the width of the column. */
+.signup__pay {
+  display: block;
+  width: 100%;
+  margin-top: 1.25rem;
+  padding: 0.9rem 1.5rem;
+  font: inherit;
+  font-size: 1.3rem;
+  font-weight: 600;
+  text-align: center;
+  border: 0;
+  cursor: pointer;
+  box-shadow: 0 0 0 4px var(--paper), 0 0 0 5px rgba(31, 51, 71, 0.25);
+}
+.signup__pay:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* ---------- Subpages: watercolor fading into the paper, then the text ---------- */
+.page-head__art {
+  position: relative;
+  height: clamp(13rem, 36vw, 27rem);
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+.page-head__art img {
+  object-fit: cover;
+}
+.page-head__text {
+  position: relative;
+  max-width: var(--measure);
+  margin: -3.5rem auto 0;
+  padding: 0 var(--gutter);
+}
+.page-head__intro {
+  font-size: 1.35rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+.chapter {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 2rem var(--gutter) 2.5rem;
+}
+.chapter + .chapter {
+  border-top: 1px dashed color-mix(in srgb, var(--river) 45%, transparent);
+}
+main > .chapter:last-child {
+  padding-bottom: 4rem;
+}
+
+/* ---------- Snapshots: photographs of the club taped into the journal ---------- */
+.snapshot {
+  position: relative;
+  max-width: 30rem;
+  margin: 2.25rem auto;
+  padding: 0.65rem 0.65rem 0;
+  background: var(--snapshot);
+  box-shadow: 0 1px 2px rgba(31, 51, 71, 0.14), 0 14px 28px -16px rgba(31, 51, 71, 0.5);
+  rotate: -1.4deg;
+}
+.chapter:nth-of-type(even) .snapshot {
+  rotate: 1.2deg;
+}
+.snapshot::before {
+  content: "";
+  position: absolute;
+  top: -0.75rem;
+  left: 50%;
+  width: 6rem;
+  height: 1.5rem;
+  translate: -50% 0;
+  rotate: -3deg;
+  background: color-mix(in srgb, var(--mist) 80%, transparent);
+  box-shadow: 0 1px 2px rgba(31, 51, 71, 0.15);
+}
+.snapshot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.snapshot figcaption {
+  padding: 0.55rem 0.5rem 0.75rem;
+  text-align: center;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.illustration {
+  /* The vignettes carry a wide paper margin of their own, so they need room to read as big. */
+  max-width: 34rem;
+  margin: 0.5rem auto -1.5rem;
+}
+.illustration img {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* The round vignettes sit on their own cream; fading the square's edges lets the paint
+     bleed straight into the page instead of showing a lighter box. */
+  /* Fades between about 0.37 and 0.44 of the width: just past the painted circle and the
+     objects along its rim, before the vignette's lighter paper would show as a halo. */
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 52%, transparent 62%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 52%, transparent 62%);
+}
+
+/* ---------- Text furniture ---------- */
+.list {
+  padding-left: 1.25rem;
+}
+.list li {
+  margin-bottom: 0.4rem;
+}
+.list li::marker {
+  color: var(--river);
+}
+
+.waypoints {
+  position: relative;
+  list-style: none;
+  margin: 1rem 0;
+  padding: 0 0 0 2.6rem;
+}
+.waypoints::before {
+  left: 0.7rem;
+  bottom: 1.4rem;
+  top: 1.4rem;
+}
+.waypoints li {
+  position: relative;
+  padding: 0.75rem 0;
+}
+.waypoints li::before {
+  left: -2.25rem;
+  top: 1.35rem;
+  width: 0.95rem;
+  height: 0.95rem;
+}
+.waypoints a {
+  font-size: 1.55rem;
+  line-height: 1.25;
+}
+
+.documents {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.5rem;
+}
+.documents li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px dashed var(--mist);
+}
+.documents__type {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.facts {
+  margin: 0;
+}
+.facts div {
+  display: grid;
+  grid-template-columns: minmax(8rem, 1fr) 2fr;
+  gap: 1rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px dashed var(--mist);
+}
+.facts dt {
+  color: var(--ink-soft);
+  font-style: italic;
+}
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+/* Side by side, the label column leaves too little room for an e-mail address on a phone. */
+@media (max-width: 30rem) {
+  .facts div {
+    grid-template-columns: 1fr;
+    gap: 0.1rem;
+  }
+}
+
+/* ---------- Footer ---------- */
+/* Small serif text turns spindly, so the footer stays a little larger than small print usually is,
+   with full-strength ink and quieter underlines. */
+.site-footer {
+  background: var(--paper-deep);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  letter-spacing: 0.005em;
+}
+.site-footer a {
+  text-decoration-color: color-mix(in srgb, var(--river) 40%, transparent);
+}
+.site-footer a:hover {
+  text-decoration-color: currentColor;
+}
+.site-footer__inner {
+  max-width: var(--wide);
+  margin: 0 auto;
+  padding: 2.75rem var(--gutter);
+  display: grid;
+  gap: 1.5rem;
+}
+.site-footer p {
+  margin: 0 0 0.5rem;
+}
+.site-footer__name {
+  font-size: 1.4rem;
+  color: var(--blue);
+}
+.sponsors {
+  list-style: none;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem 2.25rem;
+}
+.sponsors a {
+  display: block;
+}
+.sponsors img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+@media (min-width: 48rem) {
+  .site-footer__inner {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

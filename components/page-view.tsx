@@ -1,0 +1,364 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { Fragment, type CSSProperties } from "react";
+import Image, { getImageProps } from "next/image";
+import NextLink from "next/link";
+import { MemberForm } from "@/components/member-form";
+import { apiOrigin } from "@/lib/member-api";
+import {
+  CLUB_SLUG,
+  JOIN_HREF,
+  CONTACT_EMAIL,
+  heroRoute,
+  type Block,
+  type Doc,
+  type Inline,
+  type Link,
+  type Page,
+  type Picture,
+  type Section,
+} from "@/content/site";
+
+/** Internal paths go through next/link; mail, phone and other sites are plain anchors. */
+function Anchor({ link, className }: { link: Link; className?: string }) {
+  return link.href.startsWith("/") ? (
+    <NextLink href={link.href} className={className}>
+      {link.text}
+    </NextLink>
+  ) : (
+    <a href={link.href} className={className}>
+      {link.text}
+    </a>
+  );
+}
+
+function Text({ content }: { content: readonly Inline[] }) {
+  return content.map((part, i) => (
+    <Fragment key={i}>{typeof part === "string" ? part : <Anchor link={part} />}</Fragment>
+  ));
+}
+
+const DOCUMENTS_DIR = path.join(process.cwd(), "public", "dokument");
+
+const presentDocs = (docs: readonly Doc[]): Doc[] => docs.filter((doc) => existsSync(path.join(DOCUMENTS_DIR, doc.file)));
+
+/** A section whose only content is documents that are not there yet would render as an empty heading. */
+const isEmpty = (section: Section): boolean =>
+  section.blocks.every((block) => block.kind === "documents" && presentDocs(block.docs).length === 0);
+
+const hasJoin = (section: Section): boolean => section.blocks.some((block) => block.kind === "join");
+
+/**
+ * Lists only the PDFs that are actually in public/dokument/. The old site's PDFs were not
+ * ported (it was compromised); originals are re-added from the club's Google Drive, and each
+ * one appears here as soon as it is dropped into the folder. Pages are prerendered, so this
+ * check runs at build time and the missing ones are named in the build log.
+ */
+function Documents({ docs }: { docs: readonly Doc[] }) {
+  const present = presentDocs(docs);
+  for (const doc of docs) {
+    if (!present.includes(doc)) console.warn(`[documents] missing, not listed: public/dokument/${doc.file}`);
+  }
+  if (present.length === 0) return null;
+  return (
+    <ul className="documents">
+      {present.map((doc) => (
+        <li key={doc.file}>
+          <a href={`/dokument/${encodeURIComponent(doc.file)}`}>{doc.title}</a>
+          <span className="documents__type">PDF</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A photograph of the club, pinned into the page like a snapshot in a trip journal. */
+function Snapshot({ picture, caption }: { picture: Picture; caption: string }) {
+  return (
+    <figure className="snapshot">
+      <div className="snapshot__frame">
+        <Image src={picture.src} alt={picture.alt} sizes="(min-width: 48rem) 34rem, 90vw" placeholder="blur" />
+      </div>
+      <figcaption>{caption}</figcaption>
+    </figure>
+  );
+}
+
+function BlockView({ block }: { block: Block }) {
+  switch (block.kind) {
+    case "paragraph":
+      return (
+        <p>
+          <Text content={block.content} />
+        </p>
+      );
+    case "subheading":
+      return <h3>{block.text}</h3>;
+    case "list":
+      return (
+        <ul className="list">
+          {block.items.map((item, i) => (
+            <li key={i}>
+              <Text content={item} />
+            </li>
+          ))}
+        </ul>
+      );
+    case "facts":
+      return (
+        <dl className="facts">
+          {block.rows.map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>
+                <Text content={value} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      );
+    case "documents":
+      return <Documents docs={block.docs} />;
+    case "links":
+      return (
+        <ul className="waypoints">
+          {block.links.map((link) => (
+            <li key={link.href}>
+              <Anchor link={link} />
+            </li>
+          ))}
+        </ul>
+      );
+    case "photo":
+      return <Snapshot picture={block.picture} caption={block.caption} />;
+    case "illustration":
+      return (
+        <div className="illustration">
+          <Image src={block.picture.src} alt={block.picture.alt} sizes="(min-width: 48rem) 28rem, 85vw" />
+        </div>
+      );
+    case "join":
+      return (
+        <div className="join">
+          <Snapshot picture={block.picture} caption={block.caption} />
+          <div className="join__body">
+            <p>{block.text}</p>
+            <NextLink className="button" href={JOIN_HREF}>
+              Bli medlem
+            </NextLink>
+          </div>
+        </div>
+      );
+    case "signup":
+      return <Signup />;
+  }
+}
+
+/**
+ * The form, when there is an API to send it to. `next dev` without one runs on test data; a
+ * production build without one says that signup is closed, so nothing half-finished can go live
+ * by accident. The club's own API (fff-api) is the only way in.
+ */
+function Signup() {
+  const base = process.env.NEXT_PUBLIC_MEMBER_API?.trim() || null;
+  if (base !== null) apiOrigin(base); // fails the build on anything but an https origin (or http on localhost) without a path
+  if (base === null && process.env.NODE_ENV === "production") {
+    return (
+      <div id="anmalan" className="signup">
+        <p className="signup__note">
+          Anmälan är tillfälligt stängd. Försök igen om en stund eller mejla <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+        </p>
+      </div>
+    );
+  }
+  return <MemberForm apiBase={base} slug={CLUB_SLUG} contactEmail={CONTACT_EMAIL} />;
+}
+
+function SectionBody({ section }: { section: Section }) {
+  return (
+    <>
+      {section.title && <h2>{section.title}</h2>}
+      {section.blocks.map((block, i) => (
+        <BlockView key={i} block={block} />
+      ))}
+    </>
+  );
+}
+
+/**
+ * The start page opens on the valley with the club's route drawn along the river. The route
+ * is decorative SVG laid over the image at the image's own aspect ratio, so its coordinates
+ * stay on the river; the waypoints are ordinary links positioned in percent of the same box.
+ * On narrow screens the route is hidden and the same links follow as a list.
+ */
+type Stop = { readonly text: string; readonly href: string; readonly x: number; readonly y: number; readonly side?: "left" | "right" };
+
+/**
+ * One route over one painting, in that painting's pixels: the dashed line drawing itself along the
+ * river, a ring per waypoint, and the paper tags that link into the site.
+ */
+function RouteLayer({
+  variant,
+  width,
+  height,
+  path,
+  ring,
+  stops,
+}: {
+  variant: "wide" | "narrow";
+  width: number;
+  height: number;
+  path: string;
+  /** Ring radius in the painting's pixels, so the rings come out the same size on screen. */
+  ring: number;
+  stops: readonly Stop[];
+}) {
+  const at = (x: number, y: number) => ({ left: `${(x / width) * 100}%`, top: `${(y / height) * 100}%` });
+  const mask = `route-reveal-${variant}`;
+  return (
+    <>
+      <svg className={`voyage__route voyage__route--${variant}`} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+        <defs>
+          <mask id={mask} maskUnits="userSpaceOnUse">
+            <path className="voyage__reveal" d={path} pathLength={1} />
+          </mask>
+        </defs>
+        <g mask={`url(#${mask})`}>
+          <path className="voyage__shadow" d={path} />
+          <path className="voyage__path" d={path} />
+        </g>
+        {stops.map((stop, i) => (
+          <circle key={stop.href} className="voyage__ring" cx={stop.x} cy={stop.y} r={ring} style={{ animationDelay: `${0.9 + i * 0.45}s` }} />
+        ))}
+      </svg>
+      <ul className={`voyage__tags voyage__tags--${variant}`}>
+        {stops.map((stop, i) => (
+          <li
+            key={stop.href}
+            className={stop.side && `voyage__tag--${stop.side}`}
+            style={{ ...at(stop.x, stop.y), animationDelay: `${0.9 + i * 0.45}s` }}
+          >
+            <NextLink href={stop.href}>{stop.text}</NextLink>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function Voyage({ page }: { page: Page }) {
+  const wide = page.art.src;
+  const narrow = heroRoute.phone.art.src;
+  const common = { alt: page.art.alt, fill: true, loading: "eager", fetchPriority: "high" } as const;
+  const narrowSizes = "(min-width: 30rem) 30rem, 100vw";
+  const {
+    props: { src: narrowSrc, srcSet: narrowOptimized },
+  } = getImageProps({ ...common, src: narrow, sizes: narrowSizes });
+  // An unoptimized export has no srcset, and a <source> without one is skipped: fall back to the file itself.
+  const narrowSrcSet = narrowOptimized ?? narrowSrc;
+  const {
+    props: { alt, ...wideImage },
+  } = getImageProps({ ...common, src: wide, sizes: "(min-width: 98rem) 98rem, 100vw" });
+  return (
+    <section className="voyage" aria-labelledby="voyage-title">
+      {/* The ratios are custom properties, not an inline aspect-ratio, so the stylesheet picks one per screen. */}
+      <div
+        className="voyage__art"
+        style={
+          {
+            "--art-ratio": `${wide.width} / ${wide.height}`,
+            "--art-ratio-phone": `${narrow.width} / ${narrow.height}`,
+          } as CSSProperties
+        }
+      >
+        {/* One <picture>, so a phone downloads only the portrait painting and a wider screen only the landscape. */}
+        <picture>
+          <source media="(max-width: 48rem)" srcSet={narrowSrcSet} sizes={narrowSizes} />
+          <img alt={alt} {...wideImage} />
+        </picture>
+        <RouteLayer variant="wide" width={wide.width} height={wide.height} path={heroRoute.path} ring={13} stops={heroRoute.waypoints} />
+        <RouteLayer
+          variant="narrow"
+          width={narrow.width}
+          height={narrow.height}
+          path={heroRoute.phone.path}
+          ring={22}
+          stops={heroRoute.waypoints.map((stop) => ({ text: stop.text, href: stop.href, ...stop.phone }))}
+        />
+        <div className="voyage__title">
+          <h1 id="voyage-title">{page.title}</h1>
+          {page.intro && <p>{page.intro}</p>}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function StartView({ page }: { page: Page }) {
+  const sections = page.sections.filter((section) => !isEmpty(section));
+  return (
+    <>
+      <Voyage page={page} />
+      {/* The stages are the start page's sequence along the route, hence an ordered list. */}
+      <ol className="stages">
+        {sections
+          .filter((section) => !hasJoin(section))
+          .map((section, i) => (
+            <li key={i} className="stage">
+              <SectionBody section={section} />
+            </li>
+          ))}
+      </ol>
+      {sections.filter(hasJoin).map((section, i) => (
+        <section key={i} className="night">
+          <div className="night__inner">
+            <SectionBody section={section} />
+          </div>
+        </section>
+      ))}
+    </>
+  );
+}
+
+function SubpageView({ page }: { page: Page }) {
+  return (
+    <>
+      <header className="page-head">
+        <div className="page-head__art">
+          <Image
+            src={page.art.src}
+            alt={page.art.alt}
+            fill
+            sizes="100vw"
+            placeholder="blur"
+            loading="eager"
+            fetchPriority="high"
+          />
+        </div>
+        <div className="page-head__text">
+          <h1>{page.title}</h1>
+          {page.intro && <p className="page-head__intro">{page.intro}</p>}
+        </div>
+      </header>
+      {page.sections
+        .filter((section) => !isEmpty(section))
+        .map((section, i) =>
+          hasJoin(section) ? (
+            <section key={i} className="night">
+              <div className="night__inner">
+                <SectionBody section={section} />
+              </div>
+            </section>
+          ) : (
+            <section key={i} className="chapter">
+              <SectionBody section={section} />
+            </section>
+          ),
+        )}
+    </>
+  );
+}
+
+export function PageView({ page }: { page: Page }) {
+  return page.path.length === 0 ? <StartView page={page} /> : <SubpageView page={page} />;
+}
