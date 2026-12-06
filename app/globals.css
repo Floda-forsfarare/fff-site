@@ -172,6 +172,12 @@ a:hover {
   margin: 0;
   padding: 0;
 }
+/* A tap on a phone flashes the browser's highlight over what was tapped. Chrome's is a sharp blue
+   box, which across the menu's full-width rows reads as a glitch. The same short flash in --mist,
+   see-through. It is inherited, so it covers "Meny" and every link in the menu. */
+.nav {
+  -webkit-tap-highlight-color: color-mix(in srgb, var(--mist) 60%, transparent);
+}
 .nav a {
   color: var(--ink);
   text-decoration: none;
