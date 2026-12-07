@@ -239,27 +239,28 @@ The domain registration is never cancelled.
       2. Shut out the test's address: in `fff-api`'s `wrangler.jsonc`, set `SITE_ORIGIN` to
          `https://www.flodaforsfarare.se` and add the API's custom domain (`api.flodaforsfarare.se`),
          and merge. `GOOGLE_SHEET_TAB` stays `Test` for now. Once it is deployed, the API answers
-         only the real site, whose form is still closed, so no page on `workers.dev` can sign up,
-         one left open included.
-      3. Empty the registry of the test period's signups in Neon's SQL editor
-         (`truncate household, person, payment, federation_outbox;`): they are all tests, and paid
-         ones would otherwise stay as members. From now on nothing adds to it. A test checkout
-         opened earlier can still be paid with the test card for a day: paid before step 6, its
-         webhook raises the alert "Payment could not be recorded"; paid after, the API refuses its
-         webhook, since the signing secret is then the live one, and Stripe retries it a few times
-         over a few hours. Either way it was test money: nothing to do.
-      4. Delete the Worker secret `PARAKEY_ALLOWED_EMAILS` (`npx wrangler secret delete
+         only the real site, whose form is still closed, so no page on `workers.dev`, one left open
+         included, can reach a checkout any more.
+      3. Delete the Worker secret `PARAKEY_ALLOWED_EMAILS` (`npx wrangler secret delete
          PARAKEY_ALLOWED_EMAILS`, from the `fff-api` folder): without it the API gives no address a
          key, until "Clubhouse keys for everyone" is done. Then remove the keys test signups made on
          Parakey's "Access key": the ones whose alias tag starts with `floda-forsfarare-`. If
          Parakey shows no alias tags, leave them: a test key stops working at the end of its
          season's year by itself, and a guess could take a tester's own key.
-      5. Delete the `Test` tab. Then empty the mail queue in Neon's SQL editor
+      4. Put in the live Stripe keys ("Live, with the move of the domain", below). With the test
+         keys still in when the form opens, a member could pay with the test card, pay nothing and
+         be let in. From now on a payment with the test card is never recorded: the API refuses its
+         webhook, since the signing secret is the live one, and Stripe retries it a few times over a
+         few hours. A test checkout opened earlier can still be paid for a day: test money, nothing
+         to do.
+      5. Empty the registry of the test period's signups in Neon's SQL editor
+         (`truncate household, person, payment, federation_outbox;`): they are all tests, and paid
+         ones would otherwise stay as members. It comes after the live keys, so no test payment can
+         be recorded once it has run. Then look in Stripe's Dashboard, in live mode: it shows no
+         payment yet. One that is there came around the closed form: refund it.
+      6. Delete the `Test` tab. Then empty the mail queue in Neon's SQL editor
          (`delete from email_outbox;`): it removes what is still waiting, while test mail already
          sent has gone out.
-      6. Put in the live Stripe keys ("Live, with the move of the domain", below). With the test
-         keys still in when the form opens, a member could pay with the test card, pay nothing and
-         be let in.
 
       The spreadsheet's version history may still hold the test rows. A real personnummer in the
       `Test` tab, whoever put it there, is a personal data incident for the board to handle, not a
@@ -328,7 +329,7 @@ nobody pays for real:
       the same way as the test one (the same two events, Snapshot, the same API version), and its
       signing secret. The live key (`sk_live_…`) and that secret go in the password manager as
       `fff/stripe-live-secret-key` and `fff/stripe-live-webhook-secret`.
-- [ ] While the form is closed (step 6 of "End the test period"), from the `fff-api` folder,
+- [ ] While the form is closed (step 4 of "End the test period"), from the `fff-api` folder,
       `STRIPE_SECRET_KEY` becomes the live key and `STRIPE_WEBHOOK_SECRET` the live endpoint's
       secret:
 
