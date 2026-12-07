@@ -205,8 +205,8 @@ The domain registration is never cancelled.
 - [ ] Before verifying Resend's domain: every test mail still in the queue goes out within
       about two hours of verifying it, at an hourly run (so no mail right after verifying is no sign
       of failure). Empty the queue first in Neon's SQL editor (`delete from email_outbox;`),
-      unless the testers want those mails. After verification, a new test signup is mailed within
-      seconds.
+      unless the testers want those mails. After verification, a test signup paid with the test
+      card gets its receipt within seconds; one left unpaid gets no mail.
 - [ ] Add Resend's records (`send`, `rsend`, `resend._domainkey`) and verify the domain in Resend: until
       then the service's mail waits in its queue and is retried. Once it is verified, take
       `mail.paused` back into any alert rule that left it out: from then on it means a key or the
@@ -231,16 +231,18 @@ The domain registration is never cancelled.
       the proxied `@` record (AAAA `100::`) and the redirect from the bare domain to `www` (both in
       "Records to add").
 - [ ] End the test period, in one sitting with the next step, in this order. The form is closed
-      first, so nothing arrives while the test is cleared away, and no live payment is ever taken
-      on the test's addresses:
+      first, so no new signup comes through it while the test is cleared away and the live keys go
+      in:
       1. Close the form: delete the site repository's variable `MEMBER_API`, then re-run the
          deploy job of the latest run on `main` (never an older run: it would deploy older code).
          Once it has finished, the form on the site's `workers.dev` address says signup is closed.
       2. Empty the registry of the test period's signups in Neon's SQL editor
          (`truncate household, person, payment, federation_outbox;`): they are all tests, and paid
          ones would otherwise stay as members. A test checkout opened before the form closed can
-         still be paid with the test card for a day; its webhook then raises the alert "Payment
-         could not be recorded". It was test money: nothing to do.
+         still be paid with the test card for a day. Paid before step 5, its webhook raises the
+         alert "Payment could not be recorded"; paid after, the API refuses its webhook, since the
+         signing secret is then the live one, and Stripe retries it for a few days and may mail
+         that the test endpoint fails. Either way it was test money: nothing to do.
       3. Delete the Worker secret `PARAKEY_ALLOWED_EMAILS` (`npx wrangler secret delete
          PARAKEY_ALLOWED_EMAILS`, from the `fff-api` folder): without it the API gives no address a
          key, until "Clubhouse keys for everyone" is done. Then remove the keys test signups made on
@@ -363,7 +365,8 @@ ended (a test signup must never get the members' key):
       allow use through the API. Its id goes in `PARAKEY_ACCESS_ID` in `fff-api`'s `wrangler.jsonc`.
 - [ ] Check whether the club's Parakey plan costs more per user: every member gets a key now.
 - [ ] In the board's spreadsheet, rename the column "Gymnyckel till" to "Nyckel till", in
-      "Anmälningar 2027" and in `Test`: it now says where every member's key went.
+      "Anmälningar 2027" (and in `Test`, while it exists): it now says where every member's key
+      went.
 - [ ] Parakey approves the integration: send them the three endpoints `fff-api`'s
       `src/adapters/parakey.ts` calls, and what triggers each.
 - [ ] Someone confirms that one key on a parent's account is what a child uses.
