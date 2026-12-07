@@ -230,19 +230,20 @@ The domain registration is never cancelled.
 - [ ] Once Cloudflare shows the zone as active: switch on Image Transformations for the zone, add
       the proxied `@` record (AAAA `100::`) and the redirect from the bare domain to `www` (both in
       "Records to add").
-- [ ] End the test period, in one sitting with the next step, in this order. The form is closed
-      first, so no new signup comes through it while the test is cleared away and the live keys go
-      in:
-      1. Close the form: delete the site repository's variable `MEMBER_API`, then re-run the
-         deploy job of the latest run on `main` (never an older run: it would deploy older code).
-         Once it has finished, the form on the site's `workers.dev` address says signup is closed.
+- [ ] End the test period, in one sitting with the next step, in this order:
+      1. Close the form: tell the testers the test is over and ask them to close any page with the
+         form, then delete the site repository's variable `MEMBER_API` and re-run the deploy job of
+         the latest run on `main` (never an older run: it would deploy older code). Once it has
+         finished, the form on the site's `workers.dev` address says signup is closed. A page
+         loaded before then still holds the form, and the API takes its signups until the next
+         step moves it to the real addresses: the check in step 5 catches one.
       2. Empty the registry of the test period's signups in Neon's SQL editor
          (`truncate household, person, payment, federation_outbox;`): they are all tests, and paid
-         ones would otherwise stay as members. A test checkout opened before the form closed can
-         still be paid with the test card for a day. Paid before step 5, its webhook raises the
-         alert "Payment could not be recorded"; paid after, the API refuses its webhook, since the
-         signing secret is then the live one, and Stripe retries it for a few days and may mail
-         that the test endpoint fails. Either way it was test money: nothing to do.
+         ones would otherwise stay as members. A test checkout opened earlier can still be paid
+         with the test card for a day. Paid after this truncate and before step 5, its webhook
+         raises the alert "Payment could not be recorded"; paid after step 5, the API refuses its
+         webhook, since the signing secret is then the live one, and Stripe retries it a few times
+         over a few hours. Either way it was test money: nothing to do.
       3. Delete the Worker secret `PARAKEY_ALLOWED_EMAILS` (`npx wrangler secret delete
          PARAKEY_ALLOWED_EMAILS`, from the `fff-api` folder): without it the API gives no address a
          key, until "Clubhouse keys for everyone" is done. Then remove the keys test signups made on
@@ -252,9 +253,11 @@ The domain registration is never cancelled.
       4. Delete the `Test` tab. Then empty the mail queue in Neon's SQL editor
          (`delete from email_outbox;`): it removes what is still waiting, while test mail already
          sent has gone out.
-      5. Put in the live Stripe keys ("Live, with the move of the domain", below). With the test
-         keys still in when the form opens, a member could pay with the test card, pay nothing and
-         be let in.
+      5. Check that the registry is still empty: `select count(*) from household;` in Neon's SQL
+         editor gives 0. If not, a page left open has signed up since step 2: run its truncate
+         again. Then put in the live Stripe keys ("Live, with the move of the domain", below).
+         With the test keys still in when the form opens, a member could pay with the test card,
+         pay nothing and be let in.
 
       The spreadsheet's version history may still hold the test rows. A real personnummer in the
       `Test` tab, whoever put it there, is a personal data incident for the board to handle, not a
@@ -330,7 +333,8 @@ nobody pays for real:
 
 ```bash
 # wrangler secret put: replace the Worker's secret with what comes on stdin. Each put makes a new
-#   version of the Worker; the form is closed, so the moment between the two does no harm
+#   version of the Worker. Between the two it holds the live key with the test webhook secret,
+#   which does no harm: the form is closed, and a test payment's webhook is ignored as a test event
 # pass show ... | head -1: the stored value's first line, handed over on stdin so it is never shown
 pass show fff/stripe-live-secret-key | head -1 | npx wrangler secret put STRIPE_SECRET_KEY
 pass show fff/stripe-live-webhook-secret | head -1 | npx wrangler secret put STRIPE_WEBHOOK_SECRET
