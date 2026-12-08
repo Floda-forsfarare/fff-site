@@ -1,4 +1,4 @@
-# flodaforsfarare-site
+# fff-site
 
 The website of Floda Forsfarare, a canoe club: a static Next.js site on Cloudflare, with the
 membership form that sends signups to fff-api.

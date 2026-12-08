@@ -8,7 +8,7 @@ needs programming. Last checked: 2026-11-24.
 
 | Part | Service and plan | Repository | What it costs |
 |---|---|---|---|
-| The website | Cloudflare Workers, static assets (Free) | `flodaforsfarare-site` | Nothing |
+| The website | Cloudflare Workers, static assets (Free) | `fff-site` | Nothing |
 | The membership API (form, mail queue) | Cloudflare Workers, one Worker plus an hourly cron (Free) | `fff-api` | Nothing |
 | Database (the mail queue, and the member registry that card payment keeps) | Neon Postgres (Free) | `fff-api` (`migrations/`) | Nothing |
 | Mail the service sends (signup confirmations, receipts) | Resend (Free: 100 a day, 3,000 a month) | `fff-api` | Nothing |
@@ -61,7 +61,7 @@ service that uses it, and a copy in the club's password manager.
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (card payment; test keys until the domain moves) | the API Worker | Worker secrets |
 | `SEALING_KEY` (card payment; seals the personnummer, unreadable without it) | the API Worker | Worker secret, and the password manager first |
 | `PARAKEY_TOKEN`, `PARAKEY_ALLOWED_EMAILS` (clubhouse keys) | the API Worker | Worker secrets |
-| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | deploys from CI | GitHub repository secrets (both repositories) |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | deploys from CI | GitHub: environment `production` (fff-api), repository secrets (fff-site) |
 
 Plain settings (the site's address, the sender, the spreadsheet's tab) are in each repository's
 `wrangler.jsonc` and need no secrecy.
@@ -163,7 +163,7 @@ The domain registration is never cancelled.
 
 **Accounts and the first deploy**
 - [ ] Cloudflare, Neon, Resend, GitHub: on club addresses, two administrators, two-step sign-in.
-- [ ] Both repositories pushed to the club's GitHub organisation.
+- [x] Both repositories pushed to the club's GitHub organisation, `Floda-forsfarare` (2026-12-06).
 - [ ] GitHub secrets set (see "Where the secrets are"); Worker secrets set. Leave the site's
       variable `IMAGE_TRANSFORMS` unset for now: it belongs to the DNS step. `MEMBER_API` is set in
       the test period below.
