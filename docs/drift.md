@@ -10,13 +10,13 @@ needs programming. Last checked: 2026-11-24.
 |---|---|---|---|
 | The website | Cloudflare Workers, static assets (Free) | `flodaforsfarare-site` | Nothing |
 | The membership API (form, mail queue) | Cloudflare Workers, one Worker plus an hourly cron (Free) | `fff-api` | Nothing |
-| Database (the mail queue; the card flow's member registry, unused while payment is by hand) | Neon Postgres (Free) | `fff-api` (`migrations/`) | Nothing |
+| Database (the mail queue, and the member registry that card payment keeps) | Neon Postgres (Free) | `fff-api` (`migrations/`) | Nothing |
 | Mail the service sends (signup confirmations, receipts) | Resend (Free: 100 a day, 3,000 a month) | `fff-api` | Nothing |
 | Signups, until our own registry takes over | The board's Google spreadsheet, tab "Anmälningar 2027" (tab `Test` during the test period) | `fff-api` | Nothing |
 | Logs and alerts | Grafana Cloud (Free) and Cloudflare's Workers Logs | `fff-api` | Nothing |
 | Code, deploys and previews | GitHub, GitHub Actions | both | Nothing |
-| Clubhouse keys, for every member (the gym inside has a code lock of its own, its code given in the gym's Messenger group) | Parakey (made by the API at signup, for the addresses in `PARAKEY_ALLOWED_EMAILS`; removed by hand) | `fff-api` | The club's Parakey plan |
-| Card and Swish payment (not taken live, the board's decision of 2026-11-30; kept for a later trial) | Stripe | `fff-api` | Stripe's fee per payment |
+| Clubhouse keys, for every member (the gym inside has a code lock of its own, its code given in the gym's Messenger group) | Parakey (made by the API once a signup is paid, for the addresses in `PARAKEY_ALLOWED_EMAILS`; removed by hand) | `fff-api` | The club's Parakey plan |
+| Card payment, and Swish once Stripe grants it (the board, 2026-12-05) | Stripe | `fff-api` | Stripe's fee per payment |
 | Newsletters and mass mailings | IdrottsArenan, **never** this service | none | Included in membership of the federation |
 | The domain name | Loopia, as registrar only | none | The yearly domain fee |
 | DNS | Cloudflare, once moved (see the checklist) | none | Nothing |
@@ -37,7 +37,7 @@ leaves the board, they are removed and someone else is added; nothing has to be 
 | Cloudflare | a club address | two from the board | required |
 | Neon | a club address | two from the board | required |
 | Resend | a club address | two from the board | required |
-| Stripe (test mode, for a card trial) | a club address | two from the board | required |
+| Stripe | a club address | two from the board | required |
 | GitHub (organisation owning both repositories) | a club address | two from the board | required |
 | Google (spreadsheet, service account) | the club's Google account | two from the board | required |
 | Grafana Cloud | a club address | two from the board | required |
@@ -58,9 +58,9 @@ service that uses it, and a copy in the club's password manager.
 | `RESEND_API_KEY` ("Sending access", flodaforsfarare.se only) | the API Worker | Worker secret |
 | `GOOGLE_SHEET_ID`, `GOOGLE_CLIENT_EMAIL`, `GOOGLE_PRIVATE_KEY` | the API Worker | Worker secrets |
 | `OTLP_TOKEN` (Grafana, logs:write only) | the API Worker | Worker secret |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (card payment only) | the API Worker | Worker secrets |
-| `SEALING_KEY` (card payment only; seals the personnummer, unreadable without it) | the API Worker | Worker secret, and the password manager first |
-| `PARAKEY_TOKEN`, `PARAKEY_ALLOWED_EMAILS` (clubhouse keys at signup) | the API Worker | Worker secrets |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (card payment; test keys until the domain moves) | the API Worker | Worker secrets |
+| `SEALING_KEY` (card payment; seals the personnummer, unreadable without it) | the API Worker | Worker secret, and the password manager first |
+| `PARAKEY_TOKEN`, `PARAKEY_ALLOWED_EMAILS` (clubhouse keys) | the API Worker | Worker secrets |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | deploys from CI | GitHub repository secrets (both repositories) |
 
 Plain settings (the site's address, the sender, the spreadsheet's tab) are in each repository's
@@ -189,24 +189,24 @@ The domain registration is never cancelled.
       tillfälligt stängd". That proves `MEMBER_API` and `SITE_ORIGIN` match.
 - [ ] Sign up from the form, with one of Skatteverket's test personnummer (open data,
       "Testpersonnummer" on skatteverket.se), never your own. The list starts with the 1890s, which
-      the form refuses: pick one born in a year that fits the age you test. The row lands in
-      `Test`, and the confirmation waits in the mail queue until Resend's domain is verified (Mail,
-      below). Until then the API logs `mail.paused` as an error every hour or two, and once more for
-      each test signup: expected. An alert rule set up meanwhile may leave out the event
-      `mail.paused` until Resend's domain is verified, and never all errors: that would also hide a
-      signup that fails.
-- The form is for testers only. Anyone who finds the address can sign up, and is shown the club's
-  real Swish and bankgiro with the real prices in `fff-api`'s `src/club.ts`. A payment for a
-  test signup is refunded whenever it arrives, also after the period (paying later offers a date in
-  January); with no row left by then, it is found from the payer's Swish or bank entry.
+      the form refuses: pick one born in a year that fits the age you test. The form goes on to
+      Stripe's checkout in test mode: pay with the test card ("Card payment through Stripe",
+      below). Only then does the row land in `Test`, with "Betald" filled in, and the receipt waits
+      in the mail queue until Resend's domain is verified (Mail, below). Until then the API logs
+      `mail.paused` as an error every hour or two, and once more for each paid test signup:
+      expected. An alert rule set up meanwhile may leave out the event `mail.paused` until Resend's
+      domain is verified, and never all errors: that would also hide a signup that fails.
+- The form is for testers only. Anyone who finds the address can sign up, but the checkout is in
+  Stripe's test mode, where no real card is charged: nobody pays for real, and there is nothing to
+  refund. A signup left unpaid writes no row and is removed after four days.
 
 **Mail**
 - [ ] Decide where info@ lives. Set it up there, and move old mail if it is to be kept.
-- [ ] Before verifying Resend's domain: every test confirmation still in the queue goes out within
+- [ ] Before verifying Resend's domain: every test mail still in the queue goes out within
       about two hours of verifying it, at an hourly run (so no mail right after verifying is no sign
       of failure). Empty the queue first in Neon's SQL editor (`delete from email_outbox;`),
-      unless the testers want those mails. After verification, a new test signup is mailed within
-      seconds.
+      unless the testers want those mails. After verification, a test signup paid with the test
+      card gets its receipt within seconds; one left unpaid gets no mail.
 - [ ] Add Resend's records (`send`, `rsend`, `resend._domainkey`) and verify the domain in Resend: until
       then the service's mail waits in its queue and is retried. Once it is verified, take
       `mail.paused` back into any alert rule that left it out: from then on it means a key or the
@@ -230,35 +230,58 @@ The domain registration is never cancelled.
 - [ ] Once Cloudflare shows the zone as active: switch on Image Transformations for the zone, add
       the proxied `@` record (AAAA `100::`) and the redirect from the bare domain to `www` (both in
       "Records to add").
-- [ ] End the test period, before the next step, in this order. If card payment was tried, finish
-      its last step first ("Switching on card and Swish payment", below): `PAYMENT` must be
-      `manual` again, or the next steps send real members to Stripe's test checkout. Then delete the
-      Worker secret `PARAKEY_ALLOWED_EMAILS` (`npx wrangler secret delete PARAKEY_ALLOWED_EMAILS`,
-      from the `fff-api` folder): without it the API gives no address a key, until "Clubhouse keys
-      at signup, for everyone" is done. Then remove the keys test signups made on Parakey's
-      "Access key": the ones whose alias tag starts with `floda-forsfarare-`. If Parakey shows no
-      alias tags, leave them: a test key stops working at the end of its season's year by itself,
-      and a guess could take a tester's own key. Then delete
-      the `Test` tab: from then on a test signup fails and queues no mail. Then empty the mail
-      queue in Neon's SQL editor (`delete from email_outbox;`): it removes what is still waiting,
-      while test mail already sent has gone out. Then, in `fff-api`'s `wrangler.jsonc`, set
-      `SITE_ORIGIN` back to `https://www.flodaforsfarare.se` and `GOOGLE_SHEET_TAB` back to
-      `Anmälningar 2027`, in the same change that adds the custom domains. The spreadsheet's
-      version history may still hold the test rows. A real personnummer in the `Test` tab, whoever
-      put it there, is a personal data incident for the board to handle, not a step in this list
-      (see "A test period on workers.dev", 2026-11-27, in `fff-api`'s DECISIONS.md).
-- [ ] Set the site repository's variables `MEMBER_API` to `https://api.flodaforsfarare.se` and
-      `IMAGE_TRANSFORMS` to `on`, then merge the change that adds the custom domains to both
-      `wrangler.jsonc` files. The variables are read only when the site is built: setting them
-      deploys nothing, so if they were set after the merge, re-run the deploy job of the latest run on
-      `main` (never an older run: it would deploy older code), or push a new commit to `main`.
+- [ ] End the test period, in one sitting with the next step (the form is closed in between), in
+      this order:
+      1. Close the form: tell the testers the test is over, delete the site repository's variable
+         `MEMBER_API`, and re-run the deploy job of the latest run on `main` (never an older run:
+         it would deploy older code). Once it has finished, the form on the site's `workers.dev`
+         address says signup is closed. A page loaded before then still holds the form.
+      2. Shut out the test's address: in `fff-api`'s `wrangler.jsonc`, set `SITE_ORIGIN` to
+         `https://www.flodaforsfarare.se` and add the API's custom domain (`api.flodaforsfarare.se`),
+         and merge. `GOOGLE_SHEET_TAB` stays `Test` for now. Once it is deployed, the API answers
+         only the real site, whose form is still closed, so no page on `workers.dev`, one left open
+         included, can reach a checkout any more.
+      3. Delete the Worker secret `PARAKEY_ALLOWED_EMAILS` (`npx wrangler secret delete
+         PARAKEY_ALLOWED_EMAILS`, from the `fff-api` folder): without it the API gives no address a
+         key, until "Clubhouse keys for everyone" is done. Then remove the keys test signups made on
+         Parakey's "Access key": the ones whose alias tag starts with `floda-forsfarare-`. If
+         Parakey shows no alias tags, leave them: a test key stops working at the end of its
+         season's year by itself, and a guess could take a tester's own key.
+      4. Put in the live Stripe keys ("Live, with the move of the domain", below). With the test
+         keys still in when the form opens, a member could pay with the test card, pay nothing and
+         be let in. From now on a payment with the test card is never recorded: the API refuses its
+         webhook, since the signing secret is the live one, and Stripe retries it a few times over a
+         few hours. A test checkout opened earlier can still be paid for a day: test money, nothing
+         to do.
+      5. Empty the registry of the test period's signups in Neon's SQL editor
+         (`truncate household, person, payment, federation_outbox;`): they are all tests, and paid
+         ones would otherwise stay as members. It comes after the live keys, so no test payment can
+         be recorded once it has run. Then look in Stripe's Dashboard, in live mode: it shows no
+         payment yet. One that is there came around the closed form: refund it.
+      6. Delete the `Test` tab. Then empty the mail queue in Neon's SQL editor
+         (`delete from email_outbox;`): it removes what is still waiting, while test mail already
+         sent has gone out.
+
+      The spreadsheet's version history may still hold the test rows. A real personnummer in the
+      `Test` tab, whoever put it there, is a personal data incident for the board to handle, not a
+      step in this list.
+- [ ] Open the form on the real addresses. First, in `fff-api`'s `wrangler.jsonc`, set
+      `GOOGLE_SHEET_TAB` back to `Anmälningar 2027`, and merge. Then set the site repository's
+      variables `MEMBER_API` to `https://api.flodaforsfarare.se` and `IMAGE_TRANSFORMS` to `on`, and
+      merge the change that adds the site's custom domain to its `wrangler.jsonc`. The variables are
+      read only when the site is built: setting them deploys nothing, so if they were set after the
+      merge, re-run the deploy job of the latest run on `main` (never an older run: it would deploy
+      older code), or push a new commit to `main`.
 - [ ] Switch DNSSEC on in Cloudflare and add its DS record at Loopia.
 
 **Check, then close**
 - [ ] The site at https://www.flodaforsfarare.se, the old URLs, a 404 for anything else, the
       security headers (`curl -D - https://www.flodaforsfarare.se/`), and the form: it shows the
-      memberships, loaded from `api.flodaforsfarare.se`. Nobody submits it as a test; the first real
-      signup is the first row in "Anmälningar 2027".
+      memberships, loaded from `api.flodaforsfarare.se`.
+- [ ] The live keys: submit the form once, with a test personnummer, and look at the address of the
+      checkout it opens. It holds `cs_live_`, not `cs_test_`: the Worker takes either key, so look.
+      Leave without paying: an unpaid signup writes no row and is removed after four days. The
+      first real signup is the first row in "Anmälningar 2027".
 - [ ] The bare domain: `https://flodaforsfarare.se/foreningen/` and `http://flodaforsfarare.se/foreningen/`
       must both land on `https://www.flodaforsfarare.se/foreningen/`, not on the start page. If the
       `http://` one does not, switch on "Always Use HTTPS" for the zone.
@@ -266,57 +289,60 @@ The domain registration is never cancelled.
 - [ ] Remove WordPress, its database and its FTP users at Loopia; then cancel the web hotel,
       keeping the domain.
 
-## Switching on card and Swish payment
+## Card payment through Stripe
 
-The board decided on 2026-11-30 not to take card payment live (`fff-api` DECISIONS.md): payment
-stays by hand, and the clubhouse key comes at signup ("Clubhouse keys at signup, for everyone",
-below). The card
-flow stays in `fff-api`, switched off by `PAYMENT` "manual" in its `wrangler.jsonc`, for a later
-trial. It was tried on 2026-11-29 with the steps below, by card only: Swish was not in Stripe's
-Dashboard. The last step, removing what the trial left, is still to do.
+The board takes card payment through Stripe (2026-12-05): `PAYMENT` is
+"card" in `fff-api`'s `wrangler.jsonc`, and payment by hand stays one flag away ("manual"). With
+card, a member pays in Stripe's checkout; the clubhouse key and the receipt come once Stripe says
+the signup is paid; paying later (by 28 January) is not offered; and a signup never paid stays out
+of the board's spreadsheet and is removed after four days.
 
-**Trying it, during the test period only** (the form on `workers.dev`, signups in `Test`). With
-Stripe's test keys nobody can pay for real, so card with test keys must be off before real members
-use the form.
+**During the test period** (the form on `workers.dev`, signups in `Test`), on Stripe's test keys, so
+nobody pays for real:
 
-- [ ] A Stripe account for the club: on a club address, two administrators, two-step sign-in. Switch
-      on card and Swish on the Payment methods page of the Dashboard's settings; Swish may need
-      Stripe to grant access first.
-- [ ] In Stripe's test mode: the secret key (`sk_test_…`), and a webhook endpoint to
+- [x] A Stripe account for the club, card switched on (Payment methods, in the Dashboard's settings).
+- [x] In test mode: the secret key (`sk_test_…`), and a webhook endpoint to
       `https://fff-api.flodaforsfarare.workers.dev/api/stripe/webhook` for the events
       `checkout.session.completed` and `checkout.session.async_payment_succeeded`, with its signing
-      secret (`whsec_…`). Choose the payload format **Snapshot**, not the suggested Thin, and the
-      API version `fff-api` asks for (`STRIPE_API_VERSION` in `src/adapters/stripe.ts`, whose
-      comment says what to do if the Dashboard offers only a newer one). The API reads the payment
-      out of a Snapshot event and answers a Thin one without acting on it, so a paid signup would
-      get no membership, key or receipt.
-- [ ] The sealing key for the personnummer in the registry, into the password manager first:
-      without it they can never be read again (commands below).
-- [ ] Worker secrets, from the `fff-api` folder: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and
-      `SEALING_KEY`; for clubhouse keys also `PARAKEY_TOKEN` and `PARAKEY_ALLOWED_EMAILS` (the testers'
-      addresses, separated by commas; a secret, never in `wrangler.jsonc`).
-- [ ] In Parakey, note who already holds a key on the key "Access key", to compare with after the
-      trial.
-- [ ] Before card payment is tried again: the card flow in `fff-api` (`src/paid.ts`, `openDoors` and
-      the rows for the board) gives the clubhouse key to everyone, as payment by hand does since
-      2026-12-01. It still gives keys only with gym, while the form and the thanks page promise one
-      to every member.
-- [ ] Set `PAYMENT` to `card` in `fff-api`'s `wrangler.jsonc` and merge. The form then ends in
-      Stripe's checkout instead of the Swish and bankgiro details.
-- [ ] Pay once with Stripe's test card `4242 4242 4242 4242` (any future date, any CVC) and once with
-      Swish's test page. The `Test` tab gets the rows with "Betald" filled in. The receipt waits in
-      the mail queue until Resend's domain is verified. Once the card flow is fixed as above, a paid
-      signup gets one clubhouse key per address in `PARAKEY_ALLOWED_EMAILS`, gym or not: a child
-      without an address of their own, and people who gave the same one, share a key.
-- [ ] Before the test period ends: set `PAYMENT` back to `manual` and merge. In Parakey, remove the
-      keys the test payments made: on the key "Access key", the ones whose alias tag starts with
-      `floda-forsfarare-`. If Parakey shows no alias tags, leave them: they stop working at the end
-      of their season's year by themselves. Then empty the registry of test signups in Neon's SQL editor
-      (`truncate household, person, payment, federation_outbox;`): they are all tests, and paid ones
-      would otherwise stay as members.
+      secret (`whsec_…`), payload format **Snapshot**, on the API version `fff-api` asks for
+      (`STRIPE_API_VERSION` in `src/adapters/stripe.ts`, whose comment says what to do if the
+      Dashboard offers only a newer one). A Thin event is answered without acting on it, so a paid
+      signup would get no membership, key or receipt.
+- [x] The sealing key for the personnummer in the registry, in the password manager first (commands
+      below), and the Worker secrets `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `SEALING_KEY`,
+      `PARAKEY_TOKEN` and `PARAKEY_ALLOWED_EMAILS` (the testers' addresses, separated by commas).
+- [ ] Pay with Stripe's test card `4242 4242 4242 4242` (any future date, any CVC). The `Test` tab
+      gets the rows with "Betald" filled in; every address in `PARAKEY_ALLOWED_EMAILS` gets a
+      clubhouse key, gym or not, one per address (a child without an address of their own, and
+      people who gave the same one, share a key); the receipt comes with the guide to the clubhouse.
+- [ ] Activate the Stripe account for live payments now, not at the move: Stripe's review may take
+      days. The club's details and its bank account, two administrators, two-step sign-in. Test
+      mode works as before meanwhile.
+- [ ] Swish: ask Stripe for access (the form on docs.stripe.com/payments/swish; it was not in the
+      Dashboard's list on 2026-11-29). Once granted, check that the webhook endpoint lists both
+      events, then switch Swish on in test mode, and in live mode once the account is activated; no
+      code changes.
 
-**Going live with card** is not planned. Should the board take it up again, it gets its own
-checklist then. Until then `PAYMENT` stays `manual`.
+**Live, with the move of the domain** (the end of the test period, above):
+
+- [ ] In live mode: a webhook endpoint to `https://api.flodaforsfarare.se/api/stripe/webhook`, made
+      the same way as the test one (the same two events, Snapshot, the same API version), and its
+      signing secret. The live key (`sk_live_…`) and that secret go in the password manager as
+      `fff/stripe-live-secret-key` and `fff/stripe-live-webhook-secret`.
+- [ ] While the form is closed (step 4 of "End the test period"), from the `fff-api` folder,
+      `STRIPE_SECRET_KEY` becomes the live key and `STRIPE_WEBHOOK_SECRET` the live endpoint's
+      secret:
+
+```bash
+# wrangler secret put: replace the Worker's secret with what comes on stdin. Each put makes a new
+#   version of the Worker. Between the two it holds the live key with the test webhook secret,
+#   which does no harm: the form is closed, and a test payment's webhook is ignored as a test event
+# pass show ... | head -1: the stored value's first line, handed over on stdin so it is never shown
+pass show fff/stripe-live-secret-key | head -1 | npx wrangler secret put STRIPE_SECRET_KEY
+pass show fff/stripe-live-webhook-secret | head -1 | npx wrangler secret put STRIPE_WEBHOOK_SECRET
+```
+
+The sealing key, made once, during the test period:
 
 ```bash
 # openssl rand -base64 32: 32 random bytes written as base64, the sealing key
@@ -328,10 +354,11 @@ openssl rand -base64 32 | pass insert -m fff/sealing-key
 pass show fff/sealing-key | head -1 | npx wrangler secret put SEALING_KEY
 ```
 
-## Clubhouse keys at signup, for everyone
+## Clubhouse keys for everyone
 
-The API grants the clubhouse key at signup, before payment, to every member, gym or not (the board,
-2026-11-30 and 2026-12-01): one key per address, the member's own (required from 18) or the main
+The API grants the clubhouse key to every member, gym or not (the board, 2026-11-30, 2026-12-01 and
+2026-12-05): with card once Stripe says the signup is paid, by hand at signup, before payment. One
+key per address, the member's own (required from 18) or the main
 contact's. Parakey sends its own invitation to an address it has no account for; one that already
 has an account finds the key in the app. The key stops working at the end of the season's year. The
 gym inside has a code lock of its own, and its code comes in the gym's Messenger group, not from
@@ -344,8 +371,10 @@ ended (a test signup must never get the members' key):
       allow use through the API. Its id goes in `PARAKEY_ACCESS_ID` in `fff-api`'s `wrangler.jsonc`.
 - [ ] Check whether the club's Parakey plan costs more per user: every member gets a key now.
 - [ ] In the board's spreadsheet, rename the column "Gymnyckel till" to "Nyckel till", in
-      "Anmälningar 2027" and in `Test`: it now says where every member's key went.
-- [ ] Parakey approves the integration (`fff-api` TODO.md says what to send them).
+      "Anmälningar 2027" (and in `Test`, while it exists): it now says where every member's key
+      went.
+- [ ] Parakey approves the integration: send them the three endpoints `fff-api`'s
+      `src/adapters/parakey.ts` calls, and what triggers each.
 - [ ] Someone confirms that one key on a parent's account is what a child uses.
 - [ ] Then open it to everyone, from the `fff-api` folder:
 
@@ -360,19 +389,19 @@ Until then a member's clubhouse key is made by hand in Parakey.
 
 ## Day to day
 
-- A signup's confirmation is sent right after the signup, once its key step is done (at most 15
-  seconds, Parakey's time); a mail that fails is tried again at the hourly runs, at most two hours
+- A signup's confirmation (by hand) or receipt (by card, once paid) is sent once its key step is
+  done (at most 15 seconds, Parakey's time); a mail that fails is tried again at the hourly runs, at most two hours
   apart. One that cannot be sent after eight attempts (about eight
   hours) raises an alert in Grafana; so does anything else that needs a person.
 - Neon, Resend and Cloudflare each show their usage on their dashboard. If Resend's 100 a day is
   ever close, that is the time to look at a paid plan; nothing else is near a limit. Neon's free
   compute (100 CU-hours a month) holds because the API's cron runs hourly and the database sleeps
   in between, using about 15. Every ten minutes would use about 90, too close; every minute about
-  180, and the database would stop for the rest of the month (`fff-api` DECISIONS.md, 2026-11-25).
-- Clubhouse keys: until "Clubhouse keys at signup, for everyone" is done, a new member's key is made
-  by hand in Parakey. After that the API makes it at signup, before payment, and nobody makes it by
-  hand as well, or there are two. Either way the board removes by hand, in Parakey, the key of a
-  signup not paid by its date and of a member who leaves. A member who never got Parakey's
+  180, and the database would stop for the rest of the month.
+- Clubhouse keys: until "Clubhouse keys for everyone" is done, a new member's key is made by hand
+  in Parakey. After that the API makes it (by card once paid, by hand at signup), and nobody makes
+  it by hand as well, or there are two. The board removes by hand, in Parakey, the key of a member
+  who leaves, and, with payment by hand, of a signup not paid by its date. A member who never got Parakey's
   invitation gets it again from the user's "Resend invitation" in Parakey's portal. A key Parakey refused raises an
   alert: make it by hand. One Parakey did not answer for in time raises an alert that it may not
   have been made: look in Parakey for a key on that address first, since the call may still have
