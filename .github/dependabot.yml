@@ -15,6 +15,16 @@ updates:
       npm-minor-and-patch:
         patterns: ["*"]
         update-types: [minor, patch]
+    ignore:
+      # @types/node follows the Node the site is built with (node-version in ci.yml), not the
+      # newest Node: its major moves by hand, together with node-version.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # typescript-eslint, which eslint-config-next brings in, accepts typescript below 6.1 only
+      # (its peerDependencies) and stops lint otherwise. Lift this once it accepts more. It may
+      # also hold back a security update that ships only in 6.1 or later: apply such a fix by hand.
+      - dependency-name: "typescript"
+        versions: [">=6.1"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
