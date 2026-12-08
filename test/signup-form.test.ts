@@ -4,7 +4,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { apiOrigin, isCheckoutUrl, parseOffer, parseQuote, parseSignupResponse, type Offer } from "../lib/member-api.ts";
+import { apiOrigin, isCheckoutUrl, minaForeningarUrl, parseOffer, parseQuote, parseSignupResponse, type Offer } from "../lib/member-api.ts";
 import { mockMemberApi } from "../lib/member-api-mock.ts";
 import {
   PADDLING_GROUPS,
@@ -291,6 +291,15 @@ test("the API address is an origin: a path in it is refused, not dropped", () =>
   assert.equal(apiOrigin("http://localhost:8787/"), "http://localhost:8787");
   for (const base of ["https://host.example/fff", "https://host.example/?x=1", "https://host.example/#a"]) assert.throws(() => apiOrigin(base), /origin/, base);
   assert.throws(() => apiOrigin("http://host.example"), /https/);
+});
+
+test("signup in Mina föreningar is off unless set, https only, and never beside the club's own form", () => {
+  assert.equal(minaForeningarUrl(undefined, undefined), null);
+  assert.equal(minaForeningarUrl("  ", "https://medlem.example.se"), null, "unset leaves the form as it was");
+  assert.equal(minaForeningarUrl(" https://minaforeningar.example/floda ", undefined), "https://minaforeningar.example/floda");
+  assert.equal(minaForeningarUrl("https://minaforeningar.example/floda", " "), "https://minaforeningar.example/floda");
+  assert.throws(() => minaForeningarUrl("http://minaforeningar.example/floda", undefined), /https/);
+  assert.throws(() => minaForeningarUrl("https://minaforeningar.example/floda", "https://medlem.example.se"), /not both/);
 });
 
 // ---------- Payment by hand ----------

@@ -4,6 +4,8 @@
 # Repository secrets: CLOUDFLARE_API_TOKEN (Workers edit rights on the club's account) and
 # CLOUDFLARE_ACCOUNT_ID. Repository variables, read by the production build only:
 #   MEMBER_API        the API's origin, e.g. https://api.flodaforsfarare.se (unset: the form says signup is closed)
+#   MINA_FORENINGAR_URL  the club's signup page in Mina föreningar (unset: signup as MEMBER_API says;
+#                     set: the membership page links there instead). Never both: the build stops.
 #   IMAGE_TRANSFORMS  "on" once Image Transformations are switched on for the zone (unset: photos as they are)
 # docs/drift.md has the rest.
 name: CI
@@ -31,6 +33,10 @@ jobs:
       - run: npm run build
       - run: npm run typecheck
       - run: npm test
+      # Again with signup in Mina föreningar, so a pull request tests both ways to sign up.
+      - run: npm run build && npm test
+        env:
+          NEXT_PUBLIC_MINA_FORENINGAR_URL: https://minaforeningar.example/floda-forsfarare
 
   preview:
     # Only for branches in this repository: a fork's pull request gets no secrets, and no preview.
@@ -61,6 +67,11 @@ jobs:
     concurrency:
       group: production
       cancel-in-progress: false
+    # For the build and its test alike: the test checks the build against the way to sign up it was given.
+    env:
+      NEXT_PUBLIC_MEMBER_API: ${{ vars.MEMBER_API }}
+      NEXT_PUBLIC_MINA_FORENINGAR_URL: ${{ vars.MINA_FORENINGAR_URL }}
+      IMAGE_TRANSFORMS: ${{ vars.IMAGE_TRANSFORMS }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -69,9 +80,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-        env:
-          NEXT_PUBLIC_MEMBER_API: ${{ vars.MEMBER_API }}
-          IMAGE_TRANSFORMS: ${{ vars.IMAGE_TRANSFORMS }}
       # The build that ships is the one tested.
       - run: npm test
       - run: npx wrangler deploy

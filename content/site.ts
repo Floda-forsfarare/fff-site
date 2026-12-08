@@ -239,6 +239,38 @@ const annualMeeting2026: Section = {
   ],
 };
 
+/**
+ * The membership page's "Anmälan" while members sign up in Mina föreningar
+ * (NEXT_PUBLIC_MINA_FORENINGAR_URL); components/page-view.tsx puts the button to it below. The
+ * fees are fff-api's (src/club.ts), which the club's own form shows. Keeping Mina föreningar's
+ * prices and this text in step with what it does is by hand (docs/drift.md).
+ */
+export const SIGNUP_IN_MINA_FORENINGAR: readonly Block[] = [
+  p("Du anmäler dig och betalar i Mina föreningar."),
+  { kind: "subheading", text: "Avgifter" },
+  {
+    kind: "list",
+    items: [
+      ["Vuxen: 450 kr per år."],
+      ["Junior, till och med det år du fyller 19: 300 kr per år."],
+      ["Pensionär, från det år du fyller 65: 300 kr per år."],
+      ["Familj, hela hushållet: 600 kr per år."],
+    ],
+  },
+  p(
+    "Gymmet kostar extra per person och följer inte med medlemskapet: 800 kr för vuxna och pensionärer och 400 kr för juniorer, för hela året till och med 31 december. Barn under 12 tränar gratis i vuxens sällskap.",
+  ),
+  { kind: "subheading", text: "Så går det till" },
+  {
+    kind: "list",
+    items: [
+      ["Välj medlemskap i Mina föreningar och fyll i uppgifterna."],
+      ["Betala i Mina föreningar."],
+      ["Frågor? Mejla ", { text: CONTACT_EMAIL, href: `mailto:${CONTACT_EMAIL}` }, "."],
+    ],
+  },
+];
+
 export const pages: readonly Page[] = [
   {
     path: [],

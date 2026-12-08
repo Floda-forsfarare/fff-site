@@ -4,11 +4,12 @@ import { Fragment, type CSSProperties } from "react";
 import Image, { getImageProps } from "next/image";
 import NextLink from "next/link";
 import { MemberForm } from "@/components/member-form";
-import { apiOrigin } from "@/lib/member-api";
+import { apiOrigin, minaForeningarUrl } from "@/lib/member-api";
 import {
   CLUB_SLUG,
   JOIN_HREF,
   CONTACT_EMAIL,
+  SIGNUP_IN_MINA_FORENINGAR,
   heroRoute,
   type Block,
   type Doc,
@@ -157,9 +158,25 @@ function BlockView({ block }: { block: Block }) {
 /**
  * The form, when there is an API to send it to. `next dev` without one runs on test data; a
  * production build without one says that signup is closed, so nothing half-finished can go live
- * by accident. The club's own API (fff-api) is the only way in.
+ * by accident. The club's own API (fff-api) is the only way in, unless the club's signup page in
+ * Mina föreningar is set: then the fees, the steps and a button to it stand in for the form.
  */
 function Signup() {
+  const elsewhere = minaForeningarUrl(process.env.NEXT_PUBLIC_MINA_FORENINGAR_URL, process.env.NEXT_PUBLIC_MEMBER_API);
+  if (elsewhere !== null) {
+    return (
+      <div id="anmalan" className="signup">
+        {SIGNUP_IN_MINA_FORENINGAR.map((block, i) => (
+          <BlockView key={i} block={block} />
+        ))}
+        <p>
+          <a className="button signup__elsewhere" href={elsewhere}>
+            Bli medlem via Mina föreningar
+          </a>
+        </p>
+      </div>
+    );
+  }
   const base = process.env.NEXT_PUBLIC_MEMBER_API?.trim() || null;
   if (base !== null) apiOrigin(base); // fails the build on anything but an https origin (or http on localhost) without a path
   if (base === null && process.env.NODE_ENV === "production") {

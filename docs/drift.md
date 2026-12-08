@@ -289,6 +289,26 @@ The domain registration is never cancelled.
 - [ ] Remove WordPress, its database and its FTP users at Loopia; then cancel the web hotel,
       keeping the domain.
 
+## Signup in Mina föreningar
+
+For a year from 2027 the club tries Mina föreningar: members sign up and pay there. The club's own
+form and `fff-api` stay as they are, so the club can go back: delete `MINA_FORENINGAR_URL` and set
+`MEMBER_API` again.
+
+- The site repository's variable `MINA_FORENINGAR_URL` switches it. Set to the club's signup page in
+  Mina föreningar (https only), the membership page shows the fees, the steps and the button "Bli
+  medlem via Mina föreningar" where the form was. Unset, the page is as before.
+- Never set it beside `MEMBER_API`: the build stops. To switch either way, delete the one, set the
+  other, and re-run the deploy job of the latest run on `main`: the variables are read only when
+  the site is built.
+- Before it is set, `/integritet/` must describe signup in Mina föreningar. It still describes the
+  club's own form.
+- Before it is set, check the page's text (`SIGNUP_IN_MINA_FORENINGAR` in `content/site.ts`) against
+  Mina föreningar: its fees, and add where the gym is bought, how a family signs up, and when
+  someone counts as a member. The text says only that signup and payment are there.
+- The fees on the page are `SIGNUP_IN_MINA_FORENINGAR` in `content/site.ts`, the same as `fff-api`'s
+  `src/club.ts`. When the annual meeting changes them, change both, and Mina föreningar's.
+
 ## Card payment through Stripe
 
 The board takes card payment through Stripe (2026-12-05): `PAYMENT` is

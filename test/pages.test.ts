@@ -39,6 +39,13 @@ const ALLOWED_HOSTS = new Set([
   "www.imy.se", // where the privacy page sends a complaint
 ]);
 
+/**
+ * The club's signup page in Mina föreningar, if the build was given one (the deploy job gives the
+ * build and its test the same variables): then the membership page links there, not to a form.
+ */
+const MINA_FORENINGAR = process.env["NEXT_PUBLIC_MINA_FORENINGAR_URL"]?.trim() || null;
+if (MINA_FORENINGAR !== null) ALLOWED_HOSTS.add(new URL(MINA_FORENINGAR).hostname);
+
 /** Traces of the hack, of WordPress, and of the membership form the wizard replaced. */
 const FORBIDDEN = ["annapurna", "casino", "kasino", "wp-content", "wp-json", "docs.google.com/forms"];
 
@@ -128,8 +135,11 @@ test("the membership page keeps a way in without script, and no form there posts
   // The form itself is drawn in the browser once the offer is fetched; until then, and without
   // an API configured, the page says how to reach the club. The club's own API is the only way
   // to sign up: nothing on the site may lead to the system it replaced.
-  // Inside the signup note itself: the footer of every page has the same address.
-  assert.match(html, /<p class="signup__note"[^>]*>(?:(?!<\/p>)[\s\S])*href="mailto:info@flodaforsfarare\.se"/, "no way to reach the club where the form would be");
+  // Inside the signup note itself: the footer of every page has the same address. Signing up in
+  // Mina föreningar, the page has no form and no note (the next test).
+  if (MINA_FORENINGAR === null) {
+    assert.match(html, /<p class="signup__note"[^>]*>(?:(?!<\/p>)[\s\S])*href="mailto:info@flodaforsfarare\.se"/, "no way to reach the club where the form would be");
+  }
   for (const page of pages) assert.ok(!page.html.includes("open-labs"), `${page.file} still points to the system it replaced`);
   for (const [form] of html.matchAll(/<form\b[^>]*>/gi)) {
     // Sent by script to the API. A native submit must never be a GET, which would put names and
@@ -139,9 +149,23 @@ test("the membership page keeps a way in without script, and no form there posts
   }
 });
 
+test("the membership page sends members to Mina föreningar exactly when the build was given its address", () => {
+  const html = pages.find((p) => p.file === SIGNUP_PAGE)?.html ?? "";
+  const buttons = [...html.matchAll(/<a\b(?=[^>]*\bclass="button signup__elsewhere")[^>]*\bhref="([^"]*)"/g)].map(([, href]) => (href ?? "").replaceAll("&amp;", "&"));
+  if (MINA_FORENINGAR === null) {
+    assert.deepEqual(buttons, [], "a button to Mina föreningar in a build that signs up on the site");
+    return;
+  }
+  assert.deepEqual(buttons, [new URL(MINA_FORENINGAR).href], "no button to the address the build was given");
+  // What it costs is said before anyone leaves the site: the fees and the gym, as fff-api's src/club.ts has them.
+  for (const fee of ["450 kr", "300 kr", "600 kr", "800 kr", "400 kr"]) assert.ok(html.includes(fee), `the membership page does not say ${fee}`);
+  assert.ok(!html.includes("signup__note"), "the page says signup is closed beside the way to Mina föreningar");
+});
+
 for (const { file, html } of pages) {
   test(`${file}: no frames, objects, forms or foreign scripts`, () => {
-    const formAllowed = file === NEXT_OWN_FORM || file === SIGNUP_PAGE;
+    // Signing up in Mina föreningar, the membership page has no form of its own either.
+    const formAllowed = file === NEXT_OWN_FORM || (file === SIGNUP_PAGE && MINA_FORENINGAR === null);
     const tags = ["<iframe", "<frame", "<object", "<embed", "<base", ...(formAllowed ? [] : ["<form"])];
     for (const tag of tags) {
       assert.ok(!html.toLowerCase().includes(tag), `${file} contains ${tag}`);

@@ -247,6 +247,21 @@ export function apiOrigin(base: string): string {
   return url.origin;
 }
 
+/**
+ * The club's signup page in Mina föreningar, from NEXT_PUBLIC_MINA_FORENINGAR_URL: while it is set,
+ * members sign up and pay there, and the membership page links to it in place of the form. Null
+ * when unset, which leaves the site as it was. Anything but https is a build error, and so is
+ * setting it beside NEXT_PUBLIC_MEMBER_API: one way to sign up at a time.
+ */
+export function minaForeningarUrl(raw: string | undefined, memberApi: string | undefined): string | null {
+  const value = raw?.trim() || null;
+  if (value === null) return null;
+  if (memberApi?.trim()) throw new Error("Set NEXT_PUBLIC_MEMBER_API or NEXT_PUBLIC_MINA_FORENINGAR_URL, not both");
+  const url = new URL(value);
+  if (url.protocol !== "https:") throw new Error(`NEXT_PUBLIC_MINA_FORENINGAR_URL must be https: ${value}`);
+  return url.href;
+}
+
 export function httpMemberApi(base: string, slug: string): MemberApi {
   const origin = apiOrigin(base);
   const club = encodeURIComponent(slug);
