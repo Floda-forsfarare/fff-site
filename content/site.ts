@@ -240,13 +240,12 @@ const annualMeeting2026: Section = {
 };
 
 /**
- * The membership page's "Anmälan" while members sign up in Mina föreningar
- * (NEXT_PUBLIC_MINA_FORENINGAR_URL); components/page-view.tsx puts the button to it below. The
- * fees are fff-api's (src/club.ts), which the club's own form shows. Keeping Mina föreningar's
- * prices and this text in step with what it does is by hand (docs/drift.md).
+ * What membership and the gym cost, on the membership page whenever the club's own form is not
+ * there to say it (NEXT_PUBLIC_SIGNUP "closed" or "mina-foreningar"). The fees are fff-api's
+ * (src/club.ts), which the form shows. Keeping Mina föreningar's prices, and the text below, in
+ * step with what it does is by hand (docs/drift.md).
  */
-export const SIGNUP_IN_MINA_FORENINGAR: readonly Block[] = [
-  p("Du anmäler dig och betalar i Mina föreningar."),
+export const FEES: readonly Block[] = [
   { kind: "subheading", text: "Avgifter" },
   {
     kind: "list",
@@ -260,6 +259,15 @@ export const SIGNUP_IN_MINA_FORENINGAR: readonly Block[] = [
   p(
     "Gymmet kostar extra per person och följer inte med medlemskapet: 800 kr för vuxna och pensionärer och 400 kr för juniorer, för hela året till och med 31 december. Barn under 12 tränar gratis i vuxens sällskap.",
   ),
+];
+
+/**
+ * The membership page's "Anmälan" while members sign up in Mina föreningar (NEXT_PUBLIC_SIGNUP
+ * "mina-foreningar"); components/page-view.tsx puts the button to it below.
+ */
+export const SIGNUP_IN_MINA_FORENINGAR: readonly Block[] = [
+  p("Du anmäler dig och betalar i Mina föreningar."),
+  ...FEES,
   { kind: "subheading", text: "Så går det till" },
   {
     kind: "list",

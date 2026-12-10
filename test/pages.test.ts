@@ -11,6 +11,10 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
+import nextEnv from "@next/env";
+
+import { signupFrom } from "../lib/member-api.ts";
+
 const APP = path.join(import.meta.dirname, "..", ".next", "server", "app");
 /** What Cloudflare serves: the static export, and the headers file written beside it. */
 const OUT = path.join(import.meta.dirname, "..", "out");
@@ -40,11 +44,21 @@ const ALLOWED_HOSTS = new Set([
 ]);
 
 /**
- * The club's signup page in Mina föreningar, if the build was given one (the deploy job gives the
- * build and its test the same variables): then the membership page links there, not to a form.
+ * The way to sign up the build was given, read as the build reads it: the variables set, then the
+ * .env files `next build` loads (.env.local among them, .env.example), with Next's own loader. In
+ * CI the deploy job gives the build and its test the same variables. In Mina föreningar, the
+ * membership page links there.
  */
-const MINA_FORENINGAR = process.env["NEXT_PUBLIC_MINA_FORENINGAR_URL"]?.trim() || null;
-if (MINA_FORENINGAR !== null) ALLOWED_HOSTS.add(new URL(MINA_FORENINGAR).hostname);
+nextEnv.loadEnvConfig(path.join(import.meta.dirname, ".."), false, { info: () => {}, error: console.error });
+const SIGNUP = signupFrom(
+  {
+    signup: process.env["NEXT_PUBLIC_SIGNUP"],
+    memberApi: process.env["NEXT_PUBLIC_MEMBER_API"],
+    minaForeningar: process.env["NEXT_PUBLIC_MINA_FORENINGAR_URL"],
+  },
+  true,
+);
+if (SIGNUP.mode === "mina-foreningar") ALLOWED_HOSTS.add(new URL(SIGNUP.url).hostname);
 
 /** Traces of the hack, of WordPress, and of the membership form the wizard replaced. */
 const FORBIDDEN = ["annapurna", "casino", "kasino", "wp-content", "wp-json", "docs.google.com/forms"];
@@ -137,7 +151,7 @@ test("the membership page keeps a way in without script, and no form there posts
   // to sign up: nothing on the site may lead to the system it replaced.
   // Inside the signup note itself: the footer of every page has the same address. Signing up in
   // Mina föreningar, the page has no form and no note (the next test).
-  if (MINA_FORENINGAR === null) {
+  if (SIGNUP.mode !== "mina-foreningar") {
     assert.match(html, /<p class="signup__note"[^>]*>(?:(?!<\/p>)[\s\S])*href="mailto:info@flodaforsfarare\.se"/, "no way to reach the club where the form would be");
   }
   for (const page of pages) assert.ok(!page.html.includes("open-labs"), `${page.file} still points to the system it replaced`);
@@ -149,23 +163,38 @@ test("the membership page keeps a way in without script, and no form there posts
   }
 });
 
-test("the membership page sends members to Mina föreningar exactly when the build was given its address", () => {
+test("the membership page shows the way to sign up the build was given, and no other", () => {
   const html = pages.find((p) => p.file === SIGNUP_PAGE)?.html ?? "";
   const buttons = [...html.matchAll(/<a\b(?=[^>]*\bclass="button signup__elsewhere")[^>]*\bhref="([^"]*)"/g)].map(([, href]) => (href ?? "").replaceAll("&amp;", "&"));
-  if (MINA_FORENINGAR === null) {
-    assert.deepEqual(buttons, [], "a button to Mina föreningar in a build that signs up on the site");
-    return;
+  // What membership and the gym cost, as fff-api's src/club.ts has them: said on the page itself
+  // whenever the club's own form is not there to say it.
+  const fees = ["450 kr", "300 kr", "600 kr", "800 kr", "400 kr"];
+  const opensSoon = /<p class="signup__note"[^>]*>Anmälan inför \d{4} öppnar snart\./;
+  switch (SIGNUP.mode) {
+    case "closed":
+      assert.match(html, opensSoon, "closed, the page does not say signup opens soon");
+      for (const fee of fees) assert.ok(html.includes(fee), `closed, the membership page does not say ${fee}`);
+      assert.deepEqual(buttons, [], "closed, a button to Mina föreningar");
+      break;
+    case "mina-foreningar":
+      assert.deepEqual(buttons, [SIGNUP.url], "no button to the address the build was given");
+      for (const fee of fees) assert.ok(html.includes(fee), `the membership page does not say ${fee}`);
+      assert.ok(!html.includes("signup__note"), "a note beside the way to Mina föreningar");
+      break;
+    case "manual":
+    case "card":
+      // The form is drawn in the browser; built, the page holds the note it shows while loading.
+      assert.ok(html.includes("Hämtar föreningens medlemskap"), "no form on its way");
+      assert.doesNotMatch(html, opensSoon, "the form's page says signup opens soon");
+      assert.deepEqual(buttons, [], "a button to Mina föreningar beside the club's own form");
+      break;
   }
-  assert.deepEqual(buttons, [new URL(MINA_FORENINGAR).href], "no button to the address the build was given");
-  // What it costs is said before anyone leaves the site: the fees and the gym, as fff-api's src/club.ts has them.
-  for (const fee of ["450 kr", "300 kr", "600 kr", "800 kr", "400 kr"]) assert.ok(html.includes(fee), `the membership page does not say ${fee}`);
-  assert.ok(!html.includes("signup__note"), "the page says signup is closed beside the way to Mina föreningar");
 });
 
 for (const { file, html } of pages) {
   test(`${file}: no frames, objects, forms or foreign scripts`, () => {
-    // Signing up in Mina föreningar, the membership page has no form of its own either.
-    const formAllowed = file === NEXT_OWN_FORM || (file === SIGNUP_PAGE && MINA_FORENINGAR === null);
+    // Only the club's own form is one: closed, or in Mina föreningar, the membership page has none.
+    const formAllowed = file === NEXT_OWN_FORM || (file === SIGNUP_PAGE && (SIGNUP.mode === "manual" || SIGNUP.mode === "card"));
     const tags = ["<iframe", "<frame", "<object", "<embed", "<base", ...(formAllowed ? [] : ["<form"])];
     for (const tag of tags) {
       assert.ok(!html.toLowerCase().includes(tag), `${file} contains ${tag}`);

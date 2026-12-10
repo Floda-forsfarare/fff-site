@@ -3,9 +3,10 @@
 #
 # Repository secrets: CLOUDFLARE_API_TOKEN (Workers edit rights on the club's account) and
 # CLOUDFLARE_ACCOUNT_ID. Repository variables, read by the production build only:
-#   MEMBER_API        the API's origin, e.g. https://api.flodaforsfarare.se (unset: the form says signup is closed)
-#   MINA_FORENINGAR_URL  the club's signup page in Mina föreningar (unset: signup as MEMBER_API says;
-#                     set: the membership page links there instead). Never both: the build stops.
+#   SIGNUP            how members sign up: closed (also when unset), manual, card or mina-foreningar
+#   MEMBER_API        the API's origin, e.g. https://api.flodaforsfarare.se: for manual and card only
+#   MINA_FORENINGAR_URL  the club's signup page in Mina föreningar: for mina-foreningar only
+#                     A variable the chosen way does not use, or one it needs and lacks, stops the build.
 #   IMAGE_TRANSFORMS  "on" once Image Transformations are switched on for the zone (unset: photos as they are)
 # docs/drift.md has the rest.
 name: CI
@@ -33,9 +34,19 @@ jobs:
       - run: npm run build
       - run: npm run typecheck
       - run: npm test
-      # Again with signup in Mina föreningar, so a pull request tests both ways to sign up.
+      # Built and tested above closed; again for each other way to sign up, so a pull request tests
+      # all four. The addresses are stand-ins: nothing is fetched from them at build.
       - run: npm run build && npm test
         env:
+          NEXT_PUBLIC_SIGNUP: manual
+          NEXT_PUBLIC_MEMBER_API: https://fff-api.example
+      - run: npm run build && npm test
+        env:
+          NEXT_PUBLIC_SIGNUP: card
+          NEXT_PUBLIC_MEMBER_API: https://fff-api.example
+      - run: npm run build && npm test
+        env:
+          NEXT_PUBLIC_SIGNUP: mina-foreningar
           NEXT_PUBLIC_MINA_FORENINGAR_URL: https://minaforeningar.example/floda-forsfarare
 
   preview:
@@ -51,7 +62,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # Built without MEMBER_API: a preview never takes signups, its form says signup is closed.
+      # Built without SIGNUP: a preview never takes signups, its page says signup opens soon.
       - run: npm run build
       - name: Upload a preview version (not deployed; a URL named after the pull request)
         run: npx wrangler versions upload --preview-alias pr-${{ github.event.pull_request.number }}
@@ -69,6 +80,7 @@ jobs:
       cancel-in-progress: false
     # For the build and its test alike: the test checks the build against the way to sign up it was given.
     env:
+      NEXT_PUBLIC_SIGNUP: ${{ vars.SIGNUP }}
       NEXT_PUBLIC_MEMBER_API: ${{ vars.MEMBER_API }}
       NEXT_PUBLIC_MINA_FORENINGAR_URL: ${{ vars.MINA_FORENINGAR_URL }}
       IMAGE_TRANSFORMS: ${{ vars.IMAGE_TRANSFORMS }}
