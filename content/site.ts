@@ -21,6 +21,8 @@ import course from "@/images/forspaddlingskurs.jpg";
 import beginners from "@/images/nyborjarkurs.jpg";
 import youthTraining from "@/images/ungdomstraning.jpg";
 import youthBeach from "@/images/ungdomstraning-stranden.jpg";
+import slalomSplash from "@/images/kanotslalom-stank.jpg";
+import slalomGates from "@/images/kanotslalom-portar.jpg";
 import canoe from "@/images/kanadensare.jpg";
 import canoeTrip from "@/images/kanadensare-tur.jpg";
 import touring from "@/images/langfard-havskajaker.jpg";
@@ -124,6 +126,14 @@ const photos = {
   youthBeach: {
     src: youthBeach,
     alt: "Barn i hjälm och flytväst sitter i färgglada forskajaker på en sandstrand och lyssnar på en ledare som står i vattnet, med en brygga till höger",
+  },
+  slalomSplash: {
+    src: slalomSplash,
+    alt: "Slalompaddlare i grön kajak och gulgrön paddeljacka tar sig mellan portstängerna i forsande vatten, omgiven av vattenstänk",
+  },
+  slalomGates: {
+    src: slalomGates,
+    alt: "Slalompaddlare i vit jacka och hjälm lutar sig bakåt i en grön kajak bredvid portstängerna i forsande vatten, med en paddlare till i bakgrunden",
   },
   canoe: { src: canoe, alt: "Två paddlare i flytväst i en röd kanadensare på blankt vatten under en molnig himmel" },
   canoeTrip: {
@@ -317,6 +327,8 @@ export const pages: readonly Page[] = [
           ),
           { kind: "photo", picture: photos.youthBeach, caption: "" },
           { kind: "photo", picture: photos.youthTraining, caption: "Ungdomsträning på älven" },
+          { kind: "photo", picture: photos.slalomSplash, caption: "" },
+          { kind: "photo", picture: photos.slalomGates, caption: "" },
           p(
             "Vi paddlar också kanadensare och havskajak, och har en grupp för långfärd. Som medlem använder du klubbens utrustning gratis vid klubbens aktiviteter, och kanadensare och havskajaker går också att ",
             { text: "hyra", href: "/foreningen/hyr-kanot-och-kajak/" },
