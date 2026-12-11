@@ -411,7 +411,8 @@ The API grants the clubhouse key to every member, gym or not (the board, 2026-11
 2026-12-05): with card once Stripe says the signup is paid, by hand at signup, before payment. One
 key per address, the member's own (required from 18) or the main
 contact's. Parakey sends its own invitation to an address it has no account for; one that already
-has an account finds the key in the app. The key stops working at the end of the season's year. The
+has an account finds the key in the app. The key works as long as the season's access, to New Year
+after the season. The
 gym inside has a code lock of its own, and its code comes in the gym's Messenger group, not from
 the API. During the test period the key goes only to the testers' addresses in
 `PARAKEY_ALLOWED_EMAILS`: on the test key "Access key" until 2026-12-11, and since then on the
@@ -425,12 +426,12 @@ ended:
       (Erik, 2026-12-11). It opens the clubhouse, on its schedule, valid from 1 December before the
       season (December is free for a new member) to New Year after it, and allows use through the
       API. Its id is `PARAKEY_ACCESS_ID` in `fff-api`'s `wrangler.jsonc`: "Medlemmar 2027" is
-      `kTp8HTqrh3`. The API ends each key at 23:59:59 on 31 December, Swedish time. On 2026-12-11
-      Parakey refused (400) a key that ended an hour after its access, on an access that had not
-      started yet; which of the two it objected to is not confirmed until Parakey's own reason,
-      which the API now logs in `door.not_granted`, says so.
-- [ ] Erik sets "Medlemmar 2027" to start on 2026-12-01 and adds its schedule in Parakey. Until
-      then it starts on 2027-01-01, and a test key on it does not open the door yet.
+      `kTp8HTqrh3`. A key has no dates of its own and follows its access: Parakey refuses a key
+      with its own dates on an access that has them (400, "Forbidden to set a custom
+      start/expiration date to a key with already set date restrictions", 2026-12-11). So every
+      season's access must have its dates set ("Giltig mellan"): on one without, keys never end.
+- [x] Erik sets "Medlemmar 2027" to start on 2026-12-01 and adds its schedule in Parakey (done
+      2026-12-11: valid from 2026-12-01 to 2028-01-01, on its schedule).
 - [ ] Check whether the club's Parakey plan costs more per user: every member gets a key now.
 - [ ] In the board's spreadsheet, rename the column "Gymnyckel till" to "Nyckel till", in
       "Anmälningar 2027" (and in `Test`, while it exists): it now says where every member's key
@@ -457,12 +458,24 @@ Until then a member's clubhouse key is made by hand in Parakey.
   hours) raises an alert in Grafana; so does anything else that needs a person.
 - Every year, by the end of November: make the next season's access in Parakey, "Medlemmar
   {season}", like the last one (its lock, schedule and rights; valid from 1 December to New Year
-  after the season). On 1 December, when that season goes on sale, set `PARAKEY_ACCESS_ID` in
-  `fff-api`'s `wrangler.jsonc` to its id and merge. Until it is deployed, the new season's keys
-  would outlast the old access, so Parakey is expected to refuse them, each with an alert: make
-  those by hand on the new access, and read Parakey's reason in `door.not_granted` the first time.
-  A new season's key Parakey takes on the old access without an alert would stop at New Year:
-  check its end date in Parakey and move it to the new access by hand.
+  after the season, set in "Giltig mellan": a key has no dates of its own, so on an access without
+  them it never ends), and the season's tab in the board's spreadsheet, "Anmälningar {season}". On
+  1 December, when that season goes on sale, set `PARAKEY_ACCESS_ID` in `fff-api`'s
+  `wrangler.jsonc` to the access's id and `GOOGLE_SHEET_TAB` to the new tab, and merge. A key goes to the access that is deployed and
+  has no end of its own, so around the switch two kinds land on the wrong one. A new season's
+  signup made between 00:00 on 1 December, when that season goes on sale, and the deploy gets its
+  key on the old access, which ends at New Year: move it to the new access before 1 January, or the
+  member is locked out. A card signup of the old season whose key is made after the deploy (paid
+  late, or its payment heard late) gets its key on the new access, a year too long: move it to the
+  old one. Moving means making the key by hand on the right access and removing the wrong one. A
+  key made by hand has no alias tag, so the API cannot find it: give it the tag if Parakey lets
+  you, or a later signup of that season at the same address gets a second key, to remove by hand.
+  The tag is `floda-forsfarare-{season}-m` followed by the first 12 hex characters of the SHA-256 of
+  the address, trimmed and in lower case (`keyNameForAddress` in `fff-api`'s `src/locks.ts`). Find both kinds by the season in the key's
+  alias tag, or, if Parakey does not show it, in the spreadsheet under "Säsong" and "Nyckel till",
+  in both seasons' tabs (a row goes to the tab deployed when it is written): the first kind by
+  "Anmäld" (from 1 December to the deploy), the second by "Betald" (the day its payment was heard,
+  on or after the deploy).
 - Neon, Resend and Cloudflare each show their usage on their dashboard. If Resend's 100 a day is
   ever close, that is the time to look at a paid plan; nothing else is near a limit. Neon's free
   compute (100 CU-hours a month) holds because the API's cron runs hourly and the database sleeps
