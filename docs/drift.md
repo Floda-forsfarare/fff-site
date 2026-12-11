@@ -182,23 +182,31 @@ The domain registration is never cancelled.
       delete its rows below the headings. Test signups land there, never in the real tab.
 - [ ] `fff-api`'s `wrangler.jsonc` points the API at the test: `SITE_ORIGIN` is the site's
       `workers.dev` address and `GOOGLE_SHEET_TAB` is `Test`. Merged to `main`, it is deployed.
-- [ ] Set the site repository's variables `SIGNUP` to `card` and `MEMBER_API` to
+- [ ] Set the site repository's variables `SIGNUP` to the way `PAYMENT` is in `fff-api`'s
+      `wrangler.jsonc` (`card`, or `manual` from 2026-12-11) and `MEMBER_API` to
       `https://fff-api.flodaforsfarare.workers.dev`, then re-run the deploy job of the latest run on
       `main`: the variables are read only when the site is built.
 - [ ] Open the form on the site's `workers.dev` address: it shows the memberships, not "Anmälan är
       tillfälligt stängd". That proves `MEMBER_API` and `SITE_ORIGIN` match.
 - [ ] Sign up from the form, with one of Skatteverket's test personnummer (open data,
       "Testpersonnummer" on skatteverket.se), never your own. The list starts with the 1890s, which
-      the form refuses: pick one born in a year that fits the age you test. The form goes on to
-      Stripe's checkout in test mode: pay with the test card ("Card payment through Stripe",
-      below). Only then does the row land in `Test`, with "Betald" filled in, and the receipt waits
-      in the mail queue until Resend's domain is verified (Mail, below). Until then the API logs
-      `mail.paused` as an error every hour or two, and once more for each paid test signup:
-      expected. An alert rule set up meanwhile may leave out the event `mail.paused` until Resend's
+      the form refuses: pick one born in a year that fits the age you test. With card, the form
+      goes on to Stripe's checkout in test mode: pay with the test card ("Card payment through
+      Stripe", below). Only then does the row land in `Test`, with "Betald" filled in, and the
+      receipt waits in the mail queue until Resend's domain is verified (Mail, below). By hand, see
+      the item after next. Until then the API logs `mail.paused` as an error every hour or two, and
+      once more for each test signup that queues a mail: expected. An alert rule set up meanwhile may leave out the event `mail.paused` until Resend's
       domain is verified, and never all errors: that would also hide a signup that fails.
-- The form is for testers only. Anyone who finds the address can sign up, but the checkout is in
-  Stripe's test mode, where no real card is charged: nobody pays for real, and there is nothing to
-  refund. A signup left unpaid writes no row and is removed after four days.
+- The form is for testers only, but anyone who finds the address can sign up. With card, the
+  checkout is in Stripe's test mode, where no real card is charged: nobody pays for real, and there
+  is nothing to refund. A signup left unpaid writes no row and is removed after four days.
+- From 2026-12-11 the test runs payment by hand instead, until Erik says otherwise: `PAYMENT` is
+  "manual" in `fff-api`'s `wrangler.jsonc` and `SIGNUP` is `manual` (switching: "How members sign
+  up", below). A signup counts at once, with no checkout: its row lands in `Test`, every address in
+  `PARAKEY_ALLOWED_EMAILS` gets the members' key "Medlemmar", which opens the clubhouse for real
+  ("Clubhouse keys for everyone", below), and the confirmation, with the club's real Swish number
+  and bankgiro, waits in the mail queue until Resend's domain is verified (Mail, below). Anyone who
+  finds the address can sign up, and could pay for real: refund a payment that comes from the test.
 
 **Mail**
 - [ ] Decide where info@ lives. Set it up there, and move old mail if it is to be kept.
@@ -206,7 +214,8 @@ The domain registration is never cancelled.
       about two hours of verifying it, at an hourly run (so no mail right after verifying is no sign
       of failure). Empty the queue first in Neon's SQL editor (`delete from email_outbox;`),
       unless the testers want those mails. After verification, a test signup paid with the test
-      card gets its receipt within seconds; one left unpaid gets no mail.
+      card gets its receipt within seconds, and one left unpaid gets no mail; by hand, every test
+      signup gets its confirmation within seconds.
 - [ ] Add Resend's records (`send`, `rsend`, `resend._domainkey`) and verify the domain in Resend: until
       then the service's mail waits in its queue and is retried. Once it is verified, take
       `mail.paused` back into any alert rule that left it out: from then on it means a key or the
@@ -245,9 +254,13 @@ The domain registration is never cancelled.
       3. Delete the Worker secret `PARAKEY_ALLOWED_EMAILS` (`npx wrangler secret delete
          PARAKEY_ALLOWED_EMAILS`, from the `fff-api` folder): without it the API gives no address a
          key, until "Clubhouse keys for everyone" is done. Then remove the keys test signups made on
-         Parakey's "Access key": the ones whose alias tag starts with `floda-forsfarare-`. If
-         Parakey shows no alias tags, leave them: a test key stops working at the end of its
-         season's year by itself, and a guess could take a tester's own key.
+         Parakey's "Access key" and, from 2026-12-11, on "Medlemmar": the ones whose alias tag
+         starts with `floda-forsfarare-` (a key made by hand has none). A tester who is a member
+         then has a key only once one is made by hand, as every member does until "Clubhouse
+         keys for everyone" is done: with the secret gone, the API gives none. If Parakey shows no
+         alias tags, leave the ones on "Access key" (a test key stops working at the end of its
+         season's year by itself, and a guess could take a tester's own key), and on "Medlemmar"
+         remove only those of the testers who are not members, since that key opens the clubhouse.
       4. Put in the live Stripe keys ("Live, with the move of the domain", below). With the test
          keys still in when the form opens, a member could pay with the test card, pay nothing and
          be let in. From now on a payment with the test card is never recorded: the API refuses its
@@ -267,7 +280,8 @@ The domain registration is never cancelled.
       `Test` tab, whoever put it there, is a personal data incident for the board to handle, not a
       step in this list.
 - [ ] Open the form on the real addresses. First, in `fff-api`'s `wrangler.jsonc`, set
-      `GOOGLE_SHEET_TAB` back to `Anmälningar 2027`, and merge. Then set the site repository's
+      `GOOGLE_SHEET_TAB` back to `Anmälningar 2027` and `PAYMENT` to "card" (the test may have left
+      it "manual", and a `SIGNUP` that does not match keeps the form closed), and merge. Then set the site repository's
       variables `SIGNUP` to `card`, `MEMBER_API` to `https://api.flodaforsfarare.se` and
       `IMAGE_TRANSFORMS` to `on`, and
       merge the change that adds the site's custom domain to its `wrangler.jsonc`. The variables are
@@ -326,8 +340,10 @@ form and `fff-api` stay as they are, so the club can go back to `manual` or `car
 
 ## Card payment through Stripe
 
-The board takes card payment through Stripe (2026-12-05): `PAYMENT` is
-"card" in `fff-api`'s `wrangler.jsonc`, and payment by hand stays one flag away ("manual"). With
+The board takes card payment through Stripe (2026-12-05): `PAYMENT` "card" in `fff-api`'s
+`wrangler.jsonc`, and payment by hand stays one flag away ("manual"). From 2026-12-11 the test
+period runs payment by hand (above): the test-mode steps below need `PAYMENT` and `SIGNUP` on
+card again. With
 card, a member pays in Stripe's checkout; the clubhouse key and the receipt come once Stripe says
 the signup is paid; paying later (by 28 January) is not offered; and a signup never paid stays out
 of the board's spreadsheet and is removed after four days.
@@ -398,12 +414,15 @@ contact's. Parakey sends its own invitation to an address it has no account for;
 has an account finds the key in the app. The key stops working at the end of the season's year. The
 gym inside has a code lock of its own, and its code comes in the gym's Messenger group, not from
 the API. During the test period the key goes only to the testers' addresses in
-`PARAKEY_ALLOWED_EMAILS`, on the test key "Access key". For every member, once the test period has
-ended (a test signup must never get the members' key):
+`PARAKEY_ALLOWED_EMAILS`: on the test key "Access key" until 2026-12-11, and since then on the
+members' key "Medlemmar", which opens the clubhouse for real (Erik, to test it with payment by
+hand). "End the test period" removes the testers' keys. For every member, once the test period has
+ended:
 
-- [ ] The board makes the key members get in Parakey: one for everyone, opening the clubhouse,
+- [x] The board makes the key members get in Parakey: one for everyone, opening the clubhouse,
       named "Medlemmar" (without a year: each member's key ends with its season anyway). It must
-      allow use through the API. Its id goes in `PARAKEY_ACCESS_ID` in `fff-api`'s `wrangler.jsonc`.
+      allow use through the API. Its id is `PARAKEY_ACCESS_ID` in `fff-api`'s `wrangler.jsonc`
+      (Erik, 2026-12-11).
 - [ ] Check whether the club's Parakey plan costs more per user: every member gets a key now.
 - [ ] In the board's spreadsheet, rename the column "Gymnyckel till" to "Nyckel till", in
       "Anmälningar 2027" (and in `Test`, while it exists): it now says where every member's key
