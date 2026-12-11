@@ -587,6 +587,11 @@ a:hover {
   border-left: 3px solid var(--river);
   font-size: 1.05rem;
 }
+/* The way to Mina föreningar: a long label, so on a narrow phone it wraps rather than overflow. */
+.signup__elsewhere {
+  white-space: normal;
+  text-align: center;
+}
 .signup__all {
   margin: 0;
   padding: 0;

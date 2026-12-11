@@ -78,7 +78,7 @@ pass show fff/resend-api-key | npx wrangler secret put RESEND_API_KEY
 
 1. A change is made on a branch and a pull request is opened on GitHub.
 2. CI checks it: lint (site), types, tests, and a full build. The site's pull request also gets a
-   preview address, shown in the CI log, built without the API so its form says signup is closed.
+   preview address, shown in the CI log, built without `SIGNUP` so its page says signup opens soon.
    The API has no preview: it would share production's secrets and write to the real spreadsheet.
 3. When the pull request is merged to `main`, CI deploys: the site straight away; the API after
    applying any new database migrations to Neon.
@@ -165,8 +165,8 @@ The domain registration is never cancelled.
 - [ ] Cloudflare, Neon, Resend, GitHub: on club addresses, two administrators, two-step sign-in.
 - [x] Both repositories pushed to the club's GitHub organisation, `Floda-forsfarare` (2026-12-06).
 - [ ] GitHub secrets set (see "Where the secrets are"); Worker secrets set. Leave the site's
-      variable `IMAGE_TRANSFORMS` unset for now: it belongs to the DNS step. `MEMBER_API` is set in
-      the test period below.
+      variable `IMAGE_TRANSFORMS` unset for now: it belongs to the DNS step. `SIGNUP` and
+      `MEMBER_API` are set in the test period below.
 - [ ] Choose the account's `workers.dev` subdomain in Cloudflare (Workers & Pages, Account details;
       this club's is `flodaforsfarare`). A Worker answers on `<name>.<subdomain>.workers.dev`: the
       site on `flodaforsfarare-site.flodaforsfarare.workers.dev`, the API on
@@ -174,17 +174,17 @@ The domain registration is never cancelled.
 - [ ] Merge to `main`: CI deploys the API and the site on their `workers.dev` addresses. Until this
       first deploy has made the site's Worker, a pull request's preview job fails ("Worker does not
       yet exist"); merge the first change without waiting for it.
-- [ ] Check the site loads on its `workers.dev` address. Its form says signup is closed until the
-      test period below.
+- [ ] Check the site loads on its `workers.dev` address. Its membership page says signup opens
+      soon until the test period below.
 
 **Test period, on `workers.dev`**
 - [ ] In the board's spreadsheet, duplicate the tab "Anmälningar 2027", name the copy `Test`, and
       delete its rows below the headings. Test signups land there, never in the real tab.
 - [ ] `fff-api`'s `wrangler.jsonc` points the API at the test: `SITE_ORIGIN` is the site's
       `workers.dev` address and `GOOGLE_SHEET_TAB` is `Test`. Merged to `main`, it is deployed.
-- [ ] Set the site repository's variable `MEMBER_API` to `https://fff-api.flodaforsfarare.workers.dev`,
-      then re-run the deploy job of the latest run on `main`: the variable is read only when the
-      site is built.
+- [ ] Set the site repository's variables `SIGNUP` to `card` and `MEMBER_API` to
+      `https://fff-api.flodaforsfarare.workers.dev`, then re-run the deploy job of the latest run on
+      `main`: the variables are read only when the site is built.
 - [ ] Open the form on the site's `workers.dev` address: it shows the memberships, not "Anmälan är
       tillfälligt stängd". That proves `MEMBER_API` and `SITE_ORIGIN` match.
 - [ ] Sign up from the form, with one of Skatteverket's test personnummer (open data,
@@ -232,10 +232,11 @@ The domain registration is never cancelled.
       "Records to add").
 - [ ] End the test period, in one sitting with the next step (the form is closed in between), in
       this order:
-      1. Close the form: tell the testers the test is over, delete the site repository's variable
-         `MEMBER_API`, and re-run the deploy job of the latest run on `main` (never an older run:
-         it would deploy older code). Once it has finished, the form on the site's `workers.dev`
-         address says signup is closed. A page loaded before then still holds the form.
+      1. Close the form: tell the testers the test is over, delete the site repository's variables
+         `SIGNUP` and `MEMBER_API` (both: one left alone stops the build, and the form stays up), and
+         re-run the deploy job of the latest run on `main` (never an older run: it would deploy
+         older code). Once it has finished, the membership page on the site's `workers.dev` address
+         says signup opens soon. A page loaded before then still holds the form.
       2. Shut out the test's address: in `fff-api`'s `wrangler.jsonc`, set `SITE_ORIGIN` to
          `https://www.flodaforsfarare.se` and add the API's custom domain (`api.flodaforsfarare.se`),
          and merge. `GOOGLE_SHEET_TAB` stays `Test` for now. Once it is deployed, the API answers
@@ -267,7 +268,8 @@ The domain registration is never cancelled.
       step in this list.
 - [ ] Open the form on the real addresses. First, in `fff-api`'s `wrangler.jsonc`, set
       `GOOGLE_SHEET_TAB` back to `Anmälningar 2027`, and merge. Then set the site repository's
-      variables `MEMBER_API` to `https://api.flodaforsfarare.se` and `IMAGE_TRANSFORMS` to `on`, and
+      variables `SIGNUP` to `card`, `MEMBER_API` to `https://api.flodaforsfarare.se` and
+      `IMAGE_TRANSFORMS` to `on`, and
       merge the change that adds the site's custom domain to its `wrangler.jsonc`. The variables are
       read only when the site is built: setting them deploys nothing, so if they were set after the
       merge, re-run the deploy job of the latest run on `main` (never an older run: it would deploy
@@ -288,6 +290,39 @@ The domain registration is never cancelled.
 - [ ] info@ receives and sends from its new home.
 - [ ] Remove WordPress, its database and its FTP users at Loopia; then cancel the web hotel,
       keeping the domain.
+
+## How members sign up
+
+The site repository's variable `SIGNUP` chooses the membership page's "Anmälan", one way at a time:
+
+| `SIGNUP` | The membership page | Also needs |
+|---|---|---|
+| `closed`, or unset | "Anmälan inför 2027 öppnar snart" (the season on sale when the site was built: a deploy after 1 December moves it on), and the fees | nothing |
+| `manual` | the club's form; the member pays afterwards by Swish or bankgiro | `MEMBER_API` |
+| `card` | the club's form; the member pays by card in Stripe's checkout | `MEMBER_API` |
+| `mina-foreningar` | the fees, the steps and the button "Bli medlem via Mina föreningar" | `MINA_FORENINGAR_URL` |
+
+- An unknown value, a variable the way needs and lacks, or one it does not use stops the build, and
+  the site that is up stays as it was. To switch, set and delete the variables the table says, then
+  re-run the deploy job of the latest run on `main`: the variables are read only when the site is
+  built.
+- `manual` and `card` must match `PAYMENT` in `fff-api`'s `wrangler.jsonc` ("manual" or "card"). If
+  they do not, the form says signup is closed, and the browser's console says why.
+- Every way can be tried on a laptop before it is chosen: `.env.example` lists the variables, and
+  `next dev` without `MEMBER_API` runs the form on example data, by hand or by card.
+
+### Mina föreningar
+
+For a year from 2027 the club tries Mina föreningar: members sign up and pay there. The club's own
+form and `fff-api` stay as they are, so the club can go back to `manual` or `card`.
+
+- Before `SIGNUP` is set to `mina-foreningar`, `/integritet/` must describe signup in Mina
+  föreningar. It still describes the club's own form.
+- Before then, also check the page's text (`SIGNUP_IN_MINA_FORENINGAR` in `content/site.ts`) against
+  Mina föreningar: its fees, and add where the gym is bought, how a family signs up, and when
+  someone counts as a member. The text says only that signup and payment are there.
+- The fees on the page are `FEES` in `content/site.ts`, the same as `fff-api`'s `src/club.ts`. When
+  the annual meeting changes them, change both, and Mina föreningar's.
 
 ## Card payment through Stripe
 

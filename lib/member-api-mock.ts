@@ -3,6 +3,10 @@
  * The figures are example data, the same as fff-api's dev server, not the club's real prices, and the
  * form says so while it runs on them. Never loaded in production: the form imports this module
  * only when no API is configured, and a production build without one shows no form at all.
+ *
+ * It takes payment the way NEXT_PUBLIC_SIGNUP says: "manual" as fff-api's dev server does by
+ * default, or "card", where a signup goes straight to the thanks page Stripe would send a paid
+ * checkout back to. No payment page is shown and nothing is paid.
  */
 import type { Draft, MemberApi, Offer, Quote, SignupResult } from "./member-api.ts";
 
@@ -23,7 +27,10 @@ const JUNIOR_DISCOUNT_PCT = 50;
 
 const BAND_LABEL = { under12: "under 12", junior: "junior", adult: "vuxen", pensioner: "pensionär" } as const;
 
-export function mockMemberApi(now: Date = new Date()): MemberApi {
+/** Where Stripe sends a paid checkout back to (fff-api's src/club.ts, thanksPath). */
+const THANKS_PATH = "/foreningen/bli-medlem-i-floda-forsfarare/klart/";
+
+export function mockMemberApi(now: Date = new Date(), payment: "manual" | "card" = "manual"): MemberApi {
   // The next season is on sale from 1 December, as in fff-api.
   const season = now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear();
   const gymKr = { adult: ADULT_GYM_KR, junior: Math.round(ADULT_GYM_KR * (1 - JUNIOR_DISCOUNT_PCT / 100)), pensioner: ADULT_GYM_KR };
@@ -45,7 +52,7 @@ export function mockMemberApi(now: Date = new Date()): MemberApi {
     })),
     gymKr,
     stadgarUrl: null,
-    manual,
+    manual: payment === "manual" ? manual : null,
     privacyUrl: "https://www.flodaforsfarare.se/integritet/",
   };
 
@@ -72,8 +79,13 @@ export function mockMemberApi(now: Date = new Date()): MemberApi {
   return {
     offer: () => pause(offer),
     quote: async (draft) => pause(quote(draft)),
-    // Nothing is sent in test mode: the form shows its last page with a made-up reference.
+    // Nothing is sent in test mode: the form shows its last page with a made-up reference, or by
+    // card goes to the thanks page as if the payment had gone through.
     signup: (request) =>
-      pause<SignupResult>({ ok: true, kind: "manual", reference: "FFF-TEST00", totalKr: quote(request).totalKr, swish: manual.swish, bankgiro: manual.bankgiro, payLaterBy: request.payLater ? manual.payLaterBy : null }),
+      pause<SignupResult>(
+        payment === "card"
+          ? { ok: true, kind: "checkout", checkoutUrl: THANKS_PATH }
+          : { ok: true, kind: "manual", reference: "FFF-TEST00", totalKr: quote(request).totalKr, swish: manual.swish, bankgiro: manual.bankgiro, payLaterBy: request.payLater ? manual.payLaterBy : null },
+      ),
   };
 }

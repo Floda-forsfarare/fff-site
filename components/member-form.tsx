@@ -1,7 +1,7 @@
 "use client";
 
 import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { httpMemberApi, type MemberApi, type Offer, type Quote, type SignupResult } from "@/lib/member-api";
+import { httpMemberApi, paymentOf, type MemberApi, type Offer, type Quote, type SignupResult } from "@/lib/member-api";
 import {
   MAX_PEOPLE,
   PADDLING_GROUPS,
@@ -32,6 +32,11 @@ import {
 type Props = {
   /** The membership API's origin (fff-api), or null to run on the test data in lib/member-api-mock.ts. */
   readonly apiBase: string | null;
+  /**
+   * How signups are paid (NEXT_PUBLIC_SIGNUP): by hand, or by card. The API decides it for itself
+   * (fff-api's PAYMENT), and the form opens only when the two agree.
+   */
+  readonly payment: "manual" | "card";
   readonly slug: string;
   /** Offered whenever this form cannot reach the API. */
   readonly contactEmail: string;
@@ -60,7 +65,7 @@ const PART_TITLE: Record<Part, string> = {
  * something incomplete closes what comes after it until it is put right (see openUpTo), so the
  * fault is shown where it is and never first at the end.
  */
-export function MemberForm({ apiBase, slug, contactEmail }: Props) {
+export function MemberForm({ apiBase, payment, slug, contactEmail }: Props) {
   const [api, setApi] = useState<MemberApi | null>(null);
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [form, setForm] = useState<FormState>(initialState);
@@ -100,19 +105,26 @@ export function MemberForm({ apiBase, slug, contactEmail }: Props) {
     (async () => {
       try {
         const client =
-          apiBase === null ? (await import("@/lib/member-api-mock")).mockMemberApi() : httpMemberApi(apiBase, slug);
+          apiBase === null ? (await import("@/lib/member-api-mock")).mockMemberApi(new Date(), payment) : httpMemberApi(apiBase, slug);
         const offer = await client.offer();
+        // A site built for one way to pay against an API set up for the other stays closed, rather
+        // than show a form that says one thing and does another.
+        if (paymentOf(offer) !== payment) {
+          throw new Error(`The API takes payment "${paymentOf(offer)}", but the site was built for "${payment}" (NEXT_PUBLIC_SIGNUP)`);
+        }
         if (!live) return;
         setApi(client);
         setLoad({ state: "ready", offer });
-      } catch {
+      } catch (error) {
+        // In the browser's console, for whoever wonders why the form says signup is closed.
+        console.error(error);
         if (live) setLoad({ state: "failed" });
       }
     })();
     return () => {
       live = false;
     };
-  }, [apiBase, slug]);
+  }, [apiBase, payment, slug]);
 
   // A visitor sent to the form (#anmalan) was taken there while it was still loading, when the page
   // was too short to bring it to the top. Once the offer is in and the page has its full length,
@@ -419,6 +431,7 @@ export function MemberForm({ apiBase, slug, contactEmail }: Props) {
       {testMode && (
         <p className="signup__note">
           Testläge: priserna är exempel och ingen anmälan skickas.
+          {payment === "card" && " Betalningen hoppas över: du kommer direkt till tack-sidan."}
         </p>
       )}
       {cancelled && (

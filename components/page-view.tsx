@@ -4,11 +4,13 @@ import { Fragment, type CSSProperties } from "react";
 import Image, { getImageProps } from "next/image";
 import NextLink from "next/link";
 import { MemberForm } from "@/components/member-form";
-import { apiOrigin } from "@/lib/member-api";
+import { signupFrom } from "@/lib/member-api";
 import {
   CLUB_SLUG,
   JOIN_HREF,
   CONTACT_EMAIL,
+  FEES,
+  SIGNUP_IN_MINA_FORENINGAR,
   heroRoute,
   type Block,
   type Doc,
@@ -155,23 +157,52 @@ function BlockView({ block }: { block: Block }) {
 }
 
 /**
- * The form, when there is an API to send it to. `next dev` without one runs on test data; a
- * production build without one says that signup is closed, so nothing half-finished can go live
- * by accident. The club's own API (fff-api) is the only way in.
+ * The membership page's "Anmälan", the way NEXT_PUBLIC_SIGNUP says (lib/member-api.ts, signupFrom):
+ * closed with the fees, the club's own form paid by hand or by card, or the fees and a button to
+ * Mina föreningar. The settings are checked as the page is built, so a wrong one stops the build
+ * rather than reach a visitor. The form needs script; everything else here is plain HTML.
  */
 function Signup() {
-  const base = process.env.NEXT_PUBLIC_MEMBER_API?.trim() || null;
-  if (base !== null) apiOrigin(base); // fails the build on anything but an https origin (or http on localhost) without a path
-  if (base === null && process.env.NODE_ENV === "production") {
-    return (
-      <div id="anmalan" className="signup">
-        <p className="signup__note">
-          Anmälan är tillfälligt stängd. Försök igen om en stund eller mejla <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
-        </p>
-      </div>
-    );
+  const signup = signupFrom(
+    { signup: process.env.NEXT_PUBLIC_SIGNUP, memberApi: process.env.NEXT_PUBLIC_MEMBER_API, minaForeningar: process.env.NEXT_PUBLIC_MINA_FORENINGAR_URL },
+    process.env.NODE_ENV === "production",
+  );
+  switch (signup.mode) {
+    case "closed": {
+      // The season on sale, as fff-api's seasonOnSale: from 1 December in Stockholm, the next one.
+      // Fixed when the page is built: built before 1 December, it names the old season until the
+      // next deploy.
+      const [year = 0, month = 0] = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Stockholm" }).split("-").map(Number);
+      const season = month === 12 ? year + 1 : year;
+      return (
+        <div id="anmalan" className="signup">
+          <p className="signup__note">
+            {`Anmälan inför ${season} öppnar snart. Frågor? Mejla `}
+            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+          </p>
+          {FEES.map((block, i) => (
+            <BlockView key={i} block={block} />
+          ))}
+        </div>
+      );
+    }
+    case "mina-foreningar":
+      return (
+        <div id="anmalan" className="signup">
+          {SIGNUP_IN_MINA_FORENINGAR.map((block, i) => (
+            <BlockView key={i} block={block} />
+          ))}
+          <p>
+            <a className="button signup__elsewhere" href={signup.url}>
+              Bli medlem via Mina föreningar
+            </a>
+          </p>
+        </div>
+      );
+    case "manual":
+    case "card":
+      return <MemberForm apiBase={signup.api} payment={signup.mode} slug={CLUB_SLUG} contactEmail={CONTACT_EMAIL} />;
   }
-  return <MemberForm apiBase={base} slug={CLUB_SLUG} contactEmail={CONTACT_EMAIL} />;
 }
 
 function SectionBody({ section }: { section: Section }) {

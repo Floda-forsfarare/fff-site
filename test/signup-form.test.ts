@@ -4,7 +4,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { apiOrigin, isCheckoutUrl, parseOffer, parseQuote, parseSignupResponse, type Offer } from "../lib/member-api.ts";
+import { apiOrigin, isCheckoutUrl, parseOffer, paymentOf, signupFrom, parseQuote, parseSignupResponse, type Offer } from "../lib/member-api.ts";
 import { mockMemberApi } from "../lib/member-api-mock.ts";
 import {
   PADDLING_GROUPS,
@@ -291,6 +291,42 @@ test("the API address is an origin: a path in it is refused, not dropped", () =>
   assert.equal(apiOrigin("http://localhost:8787/"), "http://localhost:8787");
   for (const base of ["https://host.example/fff", "https://host.example/?x=1", "https://host.example/#a"]) assert.throws(() => apiOrigin(base), /origin/, base);
   assert.throws(() => apiOrigin("http://host.example"), /https/);
+});
+
+test("the way to sign up is closed unless chosen, and refuses settings it does not use", () => {
+  const api = "https://medlem.example.se";
+  const mina = "https://minaforeningar.example/floda";
+  assert.deepEqual(signupFrom({}, true), { mode: "closed" }, "unset is closed");
+  assert.deepEqual(signupFrom({ signup: " " }, false), { mode: "closed" });
+  assert.deepEqual(signupFrom({ signup: "manual", memberApi: `${api}/` }, true), { mode: "manual", api });
+  assert.deepEqual(signupFrom({ signup: "card", memberApi: api }, true), { mode: "card", api });
+  assert.deepEqual(signupFrom({ signup: "card" }, false), { mode: "card", api: null }, "next dev runs the form on the test data");
+  assert.deepEqual(signupFrom({ signup: "mina-foreningar", minaForeningar: ` ${mina} ` }, true), { mode: "mina-foreningar", url: mina });
+  // What stops the build: an unknown way, a missing address, an address the way does not use.
+  assert.throws(() => signupFrom({ signup: "swish" }, true), /must be "closed", "manual", "card", "mina-foreningar"/);
+  assert.throws(() => signupFrom({ signup: "manual" }, true), /needs NEXT_PUBLIC_MEMBER_API/);
+  assert.throws(() => signupFrom({ signup: "mina-foreningar" }, false), /needs NEXT_PUBLIC_MINA_FORENINGAR_URL/);
+  assert.throws(() => signupFrom({ signup: "mina-foreningar", minaForeningar: "http://minaforeningar.example/floda" }, true), /https/);
+  assert.throws(() => signupFrom({ memberApi: api }, true), /"closed", which does not use NEXT_PUBLIC_MEMBER_API/, "an API left set while closed");
+  assert.throws(() => signupFrom({ minaForeningar: mina }, true), /does not use NEXT_PUBLIC_MINA_FORENINGAR_URL/);
+  assert.throws(() => signupFrom({ signup: "card", memberApi: api, minaForeningar: mina }, true), /does not use NEXT_PUBLIC_MINA_FORENINGAR_URL/);
+  assert.throws(() => signupFrom({ signup: "mina-foreningar", memberApi: api, minaForeningar: mina }, true), /does not use NEXT_PUBLIC_MEMBER_API/);
+  assert.throws(() => signupFrom({ signup: "manual", memberApi: "http://medlem.example.se" }, true), /https/);
+});
+
+test("the test data takes payment by card the way the club's form then does: straight to the thanks page", async () => {
+  const api = mockMemberApi(new Date(2026, 11, 11), "card");
+  const offer = await api.offer();
+  assert.equal(offer.manual, null, "by card, the offer has nothing to pay by hand");
+  const result = await api.signup({ planCode: "senior" } as Parameters<typeof api.signup>[0]);
+  assert.deepEqual(result, { ok: true, kind: "checkout", checkoutUrl: "/foreningen/bli-medlem-i-floda-forsfarare/klart/" });
+  assert.notEqual((await mockMemberApi(new Date(2026, 11, 11)).offer()).manual, null, "by hand unless told otherwise");
+});
+
+test("the form opens only when the API takes payment the way the site was built for", async () => {
+  // components/member-form.tsx compares this with NEXT_PUBLIC_SIGNUP, and stays closed when they differ.
+  assert.equal(paymentOf(await mockMemberApi(new Date(2026, 11, 11), "manual").offer()), "manual");
+  assert.equal(paymentOf(await mockMemberApi(new Date(2026, 11, 11), "card").offer()), "card");
 });
 
 // ---------- Payment by hand ----------

@@ -249,6 +249,46 @@ const annualMeeting2026: Section = {
   ],
 };
 
+/**
+ * What membership and the gym cost, on the membership page whenever the club's own form is not
+ * there to say it (NEXT_PUBLIC_SIGNUP "closed" or "mina-foreningar"). The fees are fff-api's
+ * (src/club.ts), which the form shows. Keeping Mina föreningar's prices, and the text below, in
+ * step with what it does is by hand (docs/drift.md).
+ */
+export const FEES: readonly Block[] = [
+  { kind: "subheading", text: "Avgifter" },
+  {
+    kind: "list",
+    items: [
+      ["Vuxen: 450 kr per år."],
+      ["Junior, till och med det år du fyller 19: 300 kr per år."],
+      ["Pensionär, från det år du fyller 65: 300 kr per år."],
+      ["Familj, hela hushållet: 600 kr per år."],
+    ],
+  },
+  p(
+    "Gymmet kostar extra per person och följer inte med medlemskapet: 800 kr för vuxna och pensionärer och 400 kr för juniorer, för hela året till och med 31 december. Barn under 12 tränar gratis i vuxens sällskap.",
+  ),
+];
+
+/**
+ * The membership page's "Anmälan" while members sign up in Mina föreningar (NEXT_PUBLIC_SIGNUP
+ * "mina-foreningar"); components/page-view.tsx puts the button to it below.
+ */
+export const SIGNUP_IN_MINA_FORENINGAR: readonly Block[] = [
+  p("Du anmäler dig och betalar i Mina föreningar."),
+  ...FEES,
+  { kind: "subheading", text: "Så går det till" },
+  {
+    kind: "list",
+    items: [
+      ["Välj medlemskap i Mina föreningar och fyll i uppgifterna."],
+      ["Betala i Mina föreningar."],
+      ["Frågor? Mejla ", { text: CONTACT_EMAIL, href: `mailto:${CONTACT_EMAIL}` }, "."],
+    ],
+  },
+];
+
 export const pages: readonly Page[] = [
   {
     path: [],

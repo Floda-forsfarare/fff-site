@@ -8,8 +8,9 @@
  *   POST {origin}/api/signup           the signup itself -> { url, totalKr } (a checkout),
  *                                      { reference, totalKr, swish, bankgiro, payLaterBy } (payment by hand) or { errors }
  *
- * `next dev` without NEXT_PUBLIC_MEMBER_API runs the form against lib/member-api-mock.ts, and a
- * production build without it shows that signup is closed.
+ * Whether the form is shown at all, and how its signups are paid, is NEXT_PUBLIC_SIGNUP's
+ * (signupFrom, below). `next dev` without NEXT_PUBLIC_MEMBER_API runs the form against
+ * lib/member-api-mock.ts.
  *
  * Every response is parsed before use. It comes from another service, and a link, an amount or
  * a redirect on this page must never be something that service did not mean to send.
@@ -245,6 +246,56 @@ export function apiOrigin(base: string): string {
   const local = url.protocol === "http:" && (url.hostname === "localhost" || url.hostname === "127.0.0.1");
   if (url.protocol !== "https:" && !local) throw new Error(`NEXT_PUBLIC_MEMBER_API must be https: ${base}`);
   return url.origin;
+}
+
+/** How the API takes payment, as its offer says (fff-api's PAYMENT): by hand when it gives where to pay, else by card. */
+export const paymentOf = (offer: Offer): "manual" | "card" => (offer.manual === null ? "card" : "manual");
+
+/** How members sign up, as NEXT_PUBLIC_SIGNUP chooses (signupFrom). */
+export type Signup =
+  | { readonly mode: "closed" }
+  /** The club's own form, paid by Swish or bankgiro ("manual") or by card through Stripe ("card"). Null: the test data. */
+  | { readonly mode: "manual" | "card"; readonly api: string | null }
+  /** The club's signup page in Mina föreningar. */
+  | { readonly mode: "mina-foreningar"; readonly url: string };
+
+const SIGNUP_MODES = ["closed", "manual", "card", "mina-foreningar"] as const;
+
+/**
+ * How members sign up, from NEXT_PUBLIC_SIGNUP: "closed" (also when unset), "manual", "card" or
+ * "mina-foreningar". The form's two need NEXT_PUBLIC_MEMBER_API, except in `next dev`, where
+ * without it they run on the test data; "mina-foreningar" needs NEXT_PUBLIC_MINA_FORENINGAR_URL,
+ * https only. An unknown way, a missing address, or an address the chosen way does not use is a
+ * build error: the site never ships one way with another's settings left in.
+ */
+export function signupFrom(
+  env: { readonly signup?: string | undefined; readonly memberApi?: string | undefined; readonly minaForeningar?: string | undefined },
+  production: boolean,
+): Signup {
+  const mode = env.signup?.trim() || "closed";
+  const api = env.memberApi?.trim() || null;
+  const url = env.minaForeningar?.trim() || null;
+  const unused = (name: string) => new Error(`NEXT_PUBLIC_SIGNUP is "${mode}", which does not use ${name}: unset it`);
+  switch (mode) {
+    case "closed":
+      if (api !== null) throw unused("NEXT_PUBLIC_MEMBER_API");
+      if (url !== null) throw unused("NEXT_PUBLIC_MINA_FORENINGAR_URL");
+      return { mode };
+    case "manual":
+    case "card":
+      if (url !== null) throw unused("NEXT_PUBLIC_MINA_FORENINGAR_URL");
+      if (api === null && production) throw new Error(`NEXT_PUBLIC_SIGNUP "${mode}" needs NEXT_PUBLIC_MEMBER_API`);
+      return { mode, api: api === null ? null : apiOrigin(api) };
+    case "mina-foreningar": {
+      if (api !== null) throw unused("NEXT_PUBLIC_MEMBER_API");
+      if (url === null) throw new Error(`NEXT_PUBLIC_SIGNUP "${mode}" needs NEXT_PUBLIC_MINA_FORENINGAR_URL`);
+      const page = new URL(url);
+      if (page.protocol !== "https:") throw new Error(`NEXT_PUBLIC_MINA_FORENINGAR_URL must be https: ${url}`);
+      return { mode, url: page.href };
+    }
+    default:
+      throw new Error(`NEXT_PUBLIC_SIGNUP must be ${SIGNUP_MODES.map((m) => `"${m}"`).join(", ")}, not "${mode}"`);
+  }
 }
 
 export function httpMemberApi(base: string, slug: string): MemberApi {
