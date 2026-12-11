@@ -203,7 +203,7 @@ The domain registration is never cancelled.
 - From 2026-12-11 the test runs payment by hand instead, until Erik says otherwise: `PAYMENT` is
   "manual" in `fff-api`'s `wrangler.jsonc` and `SIGNUP` is `manual` (switching: "How members sign
   up", below). A signup counts at once, with no checkout: its row lands in `Test`, every address in
-  `PARAKEY_ALLOWED_EMAILS` gets the members' key "Medlemmar", which opens the clubhouse for real
+  `PARAKEY_ALLOWED_EMAILS` gets the members' key "Medlemmar 2027", which opens the clubhouse for real
   ("Clubhouse keys for everyone", below), and the confirmation, with the club's real Swish number
   and bankgiro, waits in the mail queue until Resend's domain is verified (Mail, below). Anyone who
   finds the address can sign up, and could pay for real: refund a payment that comes from the test.
@@ -254,12 +254,12 @@ The domain registration is never cancelled.
       3. Delete the Worker secret `PARAKEY_ALLOWED_EMAILS` (`npx wrangler secret delete
          PARAKEY_ALLOWED_EMAILS`, from the `fff-api` folder): without it the API gives no address a
          key, until "Clubhouse keys for everyone" is done. Then remove the keys test signups made on
-         Parakey's "Access key" and, from 2026-12-11, on "Medlemmar": the ones whose alias tag
+         Parakey's "Access key" and, from 2026-12-11, on "Medlemmar 2027": the ones whose alias tag
          starts with `floda-forsfarare-` (a key made by hand has none). A tester who is a member
          then has a key only once one is made by hand, as every member does until "Clubhouse
          keys for everyone" is done: with the secret gone, the API gives none. If Parakey shows no
          alias tags, leave the ones on "Access key" (a test key stops working at the end of its
-         season's year by itself, and a guess could take a tester's own key), and on "Medlemmar"
+         season's year by itself, and a guess could take a tester's own key), and on "Medlemmar 2027"
          remove only those of the testers who are not members, since that key opens the clubhouse.
       4. Put in the live Stripe keys ("Live, with the move of the domain", below). With the test
          keys still in when the form opens, a member could pay with the test card, pay nothing and
@@ -415,14 +415,22 @@ has an account finds the key in the app. The key stops working at the end of the
 gym inside has a code lock of its own, and its code comes in the gym's Messenger group, not from
 the API. During the test period the key goes only to the testers' addresses in
 `PARAKEY_ALLOWED_EMAILS`: on the test key "Access key" until 2026-12-11, and since then on the
-members' key "Medlemmar", which opens the clubhouse for real (Erik, to test it with payment by
+members' key "Medlemmar 2027", which opens the clubhouse for real (Erik, to test it with payment by
 hand). "End the test period" removes the testers' keys. For every member, once the test period has
 ended:
 
-- [x] The board makes the key members get in Parakey: one for everyone, opening the clubhouse,
-      named "Medlemmar" (without a year: each member's key ends with its season anyway). It must
-      allow use through the API. Its id is `PARAKEY_ACCESS_ID` in `fff-api`'s `wrangler.jsonc`
-      (Erik, 2026-12-11).
+- [x] The board makes the key members get in Parakey, one access per season named "Medlemmar
+      {season}", so Parakey shows who got the key each year, apart from a card signup of the old
+      season whose key is made after the yearly switch below, paid late or its payment heard late
+      (Erik, 2026-12-11). It opens the clubhouse, on its schedule, valid from 1 December before the
+      season (December is free for a new member) to New Year after it, and allows use through the
+      API. Its id is `PARAKEY_ACCESS_ID` in `fff-api`'s `wrangler.jsonc`: "Medlemmar 2027" is
+      `kTp8HTqrh3`. The API ends each key at 23:59:59 on 31 December, Swedish time. On 2026-12-11
+      Parakey refused (400) a key that ended an hour after its access, on an access that had not
+      started yet; which of the two it objected to is not confirmed until Parakey's own reason,
+      which the API now logs in `door.not_granted`, says so.
+- [ ] Erik sets "Medlemmar 2027" to start on 2026-12-01 and adds its schedule in Parakey. Until
+      then it starts on 2027-01-01, and a test key on it does not open the door yet.
 - [ ] Check whether the club's Parakey plan costs more per user: every member gets a key now.
 - [ ] In the board's spreadsheet, rename the column "Gymnyckel till" to "Nyckel till", in
       "Anmälningar 2027" (and in `Test`, while it exists): it now says where every member's key
@@ -447,6 +455,14 @@ Until then a member's clubhouse key is made by hand in Parakey.
   done (at most 15 seconds, Parakey's time); a mail that fails is tried again at the hourly runs, at most two hours
   apart. One that cannot be sent after eight attempts (about eight
   hours) raises an alert in Grafana; so does anything else that needs a person.
+- Every year, by the end of November: make the next season's access in Parakey, "Medlemmar
+  {season}", like the last one (its lock, schedule and rights; valid from 1 December to New Year
+  after the season). On 1 December, when that season goes on sale, set `PARAKEY_ACCESS_ID` in
+  `fff-api`'s `wrangler.jsonc` to its id and merge. Until it is deployed, the new season's keys
+  would outlast the old access, so Parakey is expected to refuse them, each with an alert: make
+  those by hand on the new access, and read Parakey's reason in `door.not_granted` the first time.
+  A new season's key Parakey takes on the old access without an alert would stop at New Year:
+  check its end date in Parakey and move it to the new access by hand.
 - Neon, Resend and Cloudflare each show their usage on their dashboard. If Resend's 100 a day is
   ever close, that is the time to look at a paid plan; nothing else is near a limit. Neon's free
   compute (100 CU-hours a month) holds because the API's cron runs hourly and the database sleeps
