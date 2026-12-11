@@ -1031,7 +1031,7 @@ main > .chapter:last-child {
   position: relative;
   max-width: 30rem;
   margin: 2.25rem auto;
-  padding: 0.65rem 0.65rem 0;
+  padding: 0.65rem 0.65rem 1.3rem;
   background: var(--snapshot);
   box-shadow: 0 1px 2px rgba(31, 51, 71, 0.14), 0 14px 28px -16px rgba(31, 51, 71, 0.5);
   rotate: -1.4deg;
@@ -1055,12 +1055,6 @@ main > .chapter:last-child {
   display: block;
   width: 100%;
   height: auto;
-}
-.snapshot figcaption {
-  padding: 0.55rem 0.5rem 0.75rem;
-  text-align: center;
-  font-style: italic;
-  color: var(--ink-soft);
 }
 
 .illustration {

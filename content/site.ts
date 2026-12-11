@@ -65,9 +65,9 @@ export type Block =
   | { readonly kind: "facts"; readonly rows: readonly (readonly [string, readonly Inline[]])[] }
   | { readonly kind: "documents"; readonly docs: readonly Doc[] }
   | { readonly kind: "links"; readonly links: readonly Link[] }
-  | { readonly kind: "photo"; readonly picture: Picture; readonly caption: string }
+  | { readonly kind: "photo"; readonly picture: Picture }
   | { readonly kind: "illustration"; readonly picture: Picture }
-  | { readonly kind: "join"; readonly text: string; readonly picture: Picture; readonly caption: string }
+  | { readonly kind: "join"; readonly text: string; readonly picture: Picture }
   /** The membership form (components/member-form.tsx). */
   | { readonly kind: "signup" };
 
@@ -329,7 +329,6 @@ export const pages: readonly Page[] = [
             kind: "join",
             text: "Gå med i en aktiv och inkluderande kajakklubb. Vi har träningar för alla åldrar och nivåer.",
             picture: photos.bridge,
-            caption: "Micke guidar ner paddlare för Lissforsen",
           },
         ],
       },
@@ -365,22 +364,22 @@ export const pages: readonly Page[] = [
           p(
             "Forsen nedanför dammen är vår träningsplats: här tränar barn, ungdomar och vuxna, här går våra kurser, och här har SM i kanotslalom avgjorts.",
           ),
-          { kind: "photo", picture: photos.youthBeach, caption: "" },
-          { kind: "photo", picture: photos.youthTraining, caption: "Ungdomsträning på älven" },
-          { kind: "photo", picture: photos.slalomSplash, caption: "" },
-          { kind: "photo", picture: photos.slalomGates, caption: "" },
+          { kind: "photo", picture: photos.youthBeach },
+          { kind: "photo", picture: photos.youthTraining },
+          { kind: "photo", picture: photos.slalomSplash },
+          { kind: "photo", picture: photos.slalomGates },
           p(
             "Vi paddlar också kanadensare och havskajak, och har en grupp för långfärd. Som medlem använder du klubbens utrustning gratis vid klubbens aktiviteter, och kanadensare och havskajaker går också att ",
             { text: "hyra", href: "/foreningen/hyr-kanot-och-kajak/" },
             ".",
           ),
-          { kind: "photo", picture: photos.canoe, caption: "" },
-          { kind: "photo", picture: photos.canoeTrip, caption: "" },
-          { kind: "photo", picture: photos.touring, caption: "" },
+          { kind: "photo", picture: photos.canoe },
+          { kind: "photo", picture: photos.canoeTrip },
+          { kind: "photo", picture: photos.touring },
           p(
             "I november 2026 utsåg forspaddlingskommittén Lissfors till nationell arena för forspaddling. Här finns en anläggning och lokaler för tränings- och lägerverksamhet: i klubbhuset finns sovplatser, kök, dusch och bastu, och man kan tälta vid upptaget. Här finns också ett fullt utrustat gym som i första hand används av lokala medlemmar.",
           ),
-          { kind: "photo", picture: photos.clubhouse, caption: "" },
+          { kind: "photo", picture: photos.clubhouse },
           p("Välkommen hit, för att paddla, träna eller bara se på forsen från stenbron."),
         ],
       },
@@ -391,19 +390,19 @@ export const pages: readonly Page[] = [
           p(
             "Vid Lissfors har vattnets kraft använts för olika verksamheter sedan 1850-talet, från början för kvarnverksamhet. År 1900 byggdes stenvalvsbron till Hagön, och 1915 byggdes ett vattenkraftverk. Sannolikt byggdes också hålldammen vid den tiden. I direkt anslutning till kraftverket ligger en träbyggnad som tidigare var sågverk, hyvleri och snickeri.",
           ),
-          { kind: "photo", picture: lissfors.aerial, caption: "Lissfors från luften förr i tiden" },
-          { kind: "photo", picture: lissfors.bridge, caption: "Stenvalvsbron till Hagön, byggd år 1900" },
-          { kind: "photo", picture: lissfors.joinery, caption: "Arbetare utanför Lissfors snickerifabrik, möbel- och byggnadstillverkning" },
-          { kind: "photo", picture: lissfors.sluices, caption: "" },
+          { kind: "photo", picture: lissfors.aerial },
+          { kind: "photo", picture: lissfors.bridge },
+          { kind: "photo", picture: lissfors.joinery },
+          { kind: "photo", picture: lissfors.sluices },
           { kind: "subheading", text: "En kulturmiljö med höga värden" },
           p(
             "I ett samrådsyttrande om kulturlämningar från 2001 beskrivs platsen så här: ”Sammantaget bär miljön en prägel av det tidiga 1900-talets småskaliga industrialism.” I Dalarnas museums inventering ”Kulturmiljöer i Gagnefs kommun” är miljön klassad som en kulturmiljö med höga värden.",
           ),
-          { kind: "photo", picture: lissfors.pond, caption: "Byggnaderna vid dammen" },
-          { kind: "photo", picture: lissfors.sawdust, caption: "Arbetare" },
-          { kind: "photo", picture: lissfors.flood, caption: "Högt vatten vid Lissfors" },
-          { kind: "photo", picture: lissfors.rapids, caption: "" },
-          { kind: "photo", picture: lissfors.gathering, caption: "" },
+          { kind: "photo", picture: lissfors.pond },
+          { kind: "photo", picture: lissfors.sawdust },
+          { kind: "photo", picture: lissfors.flood },
+          { kind: "photo", picture: lissfors.rapids },
+          { kind: "photo", picture: lissfors.gathering },
           p("Tack till Lars Redhe för de gamla bilderna från Lissfors."),
         ],
       },
@@ -466,7 +465,7 @@ export const pages: readonly Page[] = [
         title: "Detta ingår",
         blocks: [
           { kind: "list", items: [["Möjlighet att få en tävlingslicens."]] },
-          { kind: "photo", picture: photos.course, caption: "" },
+          { kind: "photo", picture: photos.course },
         ],
       },
       {
@@ -520,7 +519,7 @@ export const pages: readonly Page[] = [
           p(
             "Som medlem i Floda FF använder du klubbens utrustning gratis vid klubbens aktiviteter oavsett var de genomförs. Om du tävlar för klubben får du också använda klubbens utrustning vid själva tävlingen utan kostnad. Om du vill paddla i Lissfors eller på älven kring Lissfors lånar du också utrustning gratis. Vill du däremot ta med dig utrustning för att göra utflykter till andra platser så tar klubben ut hyra för hela paket enligt nedan. OBS att detta endast gäller för medlemmar och att all paddling sker på egen risk. Floda FF hyr inte ut till ickemedlemmar.",
           ),
-          { kind: "photo", picture: photos.beginners, caption: "" },
+          { kind: "photo", picture: photos.beginners },
         ],
       },
       {
@@ -637,7 +636,7 @@ export const pages: readonly Page[] = [
             ],
           },
           p("Tidigare års tävlingar finns i ", { text: "arkivet", href: "/arkiv/" }, "."),
-          { kind: "photo", picture: photos.greenKayak, caption: "" },
+          { kind: "photo", picture: photos.greenKayak },
         ],
       },
     ],
@@ -691,8 +690,8 @@ export const pages: readonly Page[] = [
       {
         title: "SM 2022",
         blocks: [
-          p("Välkomna till Dala-Floda för tävlingar i kanotslalom och extreme slalom samt SM i störtlopp."),
-          { kind: "subheading", text: "Program, preliminärt" },
+          p("Tävlingar i kanotslalom och extreme slalom samt SM i störtlopp i Dala-Floda, 9–11 september 2022."),
+          { kind: "subheading", text: "Program, som det planerades" },
           {
             kind: "list",
             items: [
@@ -703,32 +702,16 @@ export const pages: readonly Page[] = [
             ],
           },
           p(
-            "Anmälan (samtliga grenar) gärna klubbvis, senast söndag 4 september till ",
-            { text: "anmalan@flodaforsfarare.se", href: "mailto:anmalan@flodaforsfarare.se" },
-            ". Efteranmälningar mot dubbel avgift t.o.m. torsdag 8/9. Klasser: dam och herr, K1, C1, C2, kategorier 12, 14, 16, 18, senior, H40, H50, H60, H70 och lag (klasser kan slås ihop vid få anmälningar). Anmälan gärna i excelformat eller som tabell.",
+            "Lissfors planerades som navet för arrangemanget, med slalom, extreme slalom och sekretariatet. Störtloppet skulle köras i Käringforsen med två startomgångar.",
           ),
           p(
-            "Avgifter: ungdomar till och med H/D 16 betalar 150 kr per tävling och klass, H/D 18 och äldre 220 kr per tävling och klass. Startavgifter betalas till Floda Forsfarare, bankgiro 344-4718 eller Swish 123 001 91 90. Avgifter ska vara betalda före start.",
-          ),
-          p("Medföljande som inte deltar och kan eller vill hjälpa till som portdomare får gärna höra av sig."),
-          p(
-            "För aktuell tävlingsinformation, PM, startlistor och resultat, se ",
-            { text: "flodaforsfarare.se", href: "/" },
-            ". PM läggs ut cirka en vecka före tävlingarna. Eventuella frågor och funderingar till ",
-            { text: "anmalan@flodaforsfarare.se", href: "mailto:anmalan@flodaforsfarare.se" },
-            ".",
-          ),
-          p(
-            "Information om boende och aktiviteter: ",
+            "Information om boende och aktiviteter i Dala-Floda: ",
             { text: "Kajaktiv", href: "https://kajaktiv.se/" },
             ", ",
             { text: "Visit Dala-Floda", href: "https://www.facebook.com/visitdalafloda/" },
             " och ",
             { text: "Visit Dalarna", href: "https://www.visitdalarna.se/" },
-            ". Önskemål om boende i klubblokalen vid Lissfors under tävlingshelgen anges senast vid anmälan (först till kvarn), klubbvis med antal och datum.",
-          ),
-          p(
-            "Lissfors är navet för arrangemanget, där körs slalom och extreme slalom och där finns sekretariatet. Störtloppet planeras att köras i Käringforsen med två startomgångar (tävlingsplatsen kan ändras vid extrema flöden).",
+            ".",
           ),
         ],
       },
@@ -755,6 +738,7 @@ export const pages: readonly Page[] = [
       {
         title: "SM 2020",
         blocks: [
+          p("SM 2020 är genomfört. Resultat, startlistor och PM från tävlingarna hittar ni nedan."),
           {
             kind: "documents",
             docs: [
@@ -766,7 +750,7 @@ export const pages: readonly Page[] = [
               { title: "PM störtlopp", file: "sm-fors-2020-pm-stortlopp-01-1.pdf" },
             ],
           },
-          { kind: "subheading", text: "Program i översikt" },
+          { kind: "subheading", text: "Program, som det planerades" },
           {
             kind: "list",
             items: [
@@ -778,17 +762,7 @@ export const pages: readonly Page[] = [
               ["Söndag 27/9 11.00: kajakcross, finaler"],
             ],
           },
-          p("Alla tävlingar planeras att genomföras i Lissfors."),
-          p(
-            "Anmälan (samtliga grenar) senast 13 september till hakan.syrja@gmail.com. Ange tävling, namn, kategori (K1, C1 m.fl.), åldersklass och klubb i anmälan.",
-          ),
-          p(
-            "P.g.a. rådande pandemi och behovet att planera för åtgärder kommer inga efteranmälningar att accepteras. Tävlande ska inneha giltig tävlingslicens. Vi är tacksamma för alla som anmäler sig i god tid, det underlättar planering och ger ett bättre arrangemang!",
-          ),
-          p(
-            "Avgifter: startavgift per tävling är 80 kr för ungdomar till och med H/D 16 och 120 kr för H/D 18 och äldre. Startavgifter betalas till Floda Forsfarare, bankgiro 344-4718 eller Swish 123 001 91 90. Avgifter ska vara betalda före start.",
-          ),
-          p("Information: särskild information med anledning av pågående pandemi kommer att skickas ut till klubbar som anmält deltagare."),
+          p("Alla tävlingar skulle hållas i Lissfors."),
         ],
       },
     ],

@@ -75,13 +75,12 @@ function Documents({ docs }: { docs: readonly Doc[] }) {
 }
 
 /** A photograph of the club, pinned into the page like a snapshot in a trip journal. */
-function Snapshot({ picture, caption }: { picture: Picture; caption: string }) {
+function Snapshot({ picture }: { picture: Picture }) {
   return (
     <figure className="snapshot">
       <div className="snapshot__frame">
         <Image src={picture.src} alt={picture.alt} sizes="(min-width: 48rem) 34rem, 90vw" placeholder="blur" />
       </div>
-      <figcaption>{caption}</figcaption>
     </figure>
   );
 }
@@ -132,7 +131,7 @@ function BlockView({ block }: { block: Block }) {
         </ul>
       );
     case "photo":
-      return <Snapshot picture={block.picture} caption={block.caption} />;
+      return <Snapshot picture={block.picture} />;
     case "illustration":
       return (
         <div className="illustration">
@@ -142,7 +141,7 @@ function BlockView({ block }: { block: Block }) {
     case "join":
       return (
         <div className="join">
-          <Snapshot picture={block.picture} caption={block.caption} />
+          <Snapshot picture={block.picture} />
           <div className="join__body">
             <p>{block.text}</p>
             <NextLink className="button" href={JOIN_HREF}>
