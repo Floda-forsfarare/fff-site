@@ -12,10 +12,11 @@
     "html_handling": "auto-trailing-slash"
   },
 
-  // Until flodaforsfarare.se is a zone on this Cloudflare account, the site answers on
-  // flodaforsfarare-site.<account>.workers.dev. Once it is, add the custom domain (and redirect the
-  // bare domain to www with a Redirect Rule, so the API's CORS sees one origin):
-  //   "routes": [{ "pattern": "www.flodaforsfarare.se", "custom_domain": true }],
+  // The site on www.flodaforsfarare.se: the deploy makes the DNS record and the certificate, which
+  // needs the zone active on this account (docs/drift.md, the DNS steps). The bare domain redirects
+  // to www with a Redirect Rule, so the API's CORS sees one origin.
+  "routes": [{ "pattern": "www.flodaforsfarare.se", "custom_domain": true }],
+  // Also on flodaforsfarare-site.<account>.workers.dev.
   "workers_dev": true,
   "preview_urls": true,
   // No usage metrics to Cloudflare from wrangler, in CI or on a laptop.
