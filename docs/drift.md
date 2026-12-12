@@ -22,9 +22,17 @@ needs programming. Last checked: 2026-11-24.
 | DNS | Cloudflare, once moved (see the checklist) | none | Nothing |
 | info@ and other mailboxes | To be decided: Google Workspace for Nonprofits, or Cloudflare Email Routing | none | Nothing |
 
-Free plans have limits that this club stays far below. Two are worth knowing: Resend sends at most
-100 mails per day (the service stops at 95 and sends the rest the next day), and Neon's free compute
-sleeps when idle, so the first query after a quiet spell takes a second longer.
+Free plans have limits that this club stays far below, with one exception. Two are worth knowing:
+Resend sends at most 100 mails per day (the service stops at 95 and sends the rest the next day),
+and Neon's free compute sleeps when idle, so the first query after a quiet spell takes a second
+longer. The exception: Workers Free gives an invocation 10 ms of CPU time (waiting on the network
+does not count), and the API's hourly cron uses about 20 ms (P90 in Cloudflare's metrics,
+2026-12-12), while the requests seen so far used at most about 5. Cloudflare tolerates it so far:
+none of the scheduled runs Workers Logs keeps had an outcome other than `ok`, but it may stop a
+Worker that goes over every time. Move `fff-api` to Workers Paid if a scheduled run's outcome in
+Workers Logs is ever `exceededCpu`. When the alert that the API has gone quiet fires, look there
+first, since it has other causes: `mail.drain_failed` (the database could not be reached) or
+`log.ship_failed` (Grafana refused the logs).
 
 ## Accounts and who owns them
 
@@ -477,7 +485,7 @@ Until then a member's clubhouse key is made by hand in Parakey.
   "Anmäld" (from 1 December to the deploy), the second by "Betald" (the day its payment was heard,
   on or after the deploy).
 - Neon, Resend and Cloudflare each show their usage on their dashboard. If Resend's 100 a day is
-  ever close, that is the time to look at a paid plan; nothing else is near a limit. Neon's free
+  ever close, that is the time to look at a paid plan; the API's CPU time is the other limit to watch (above). Neon's free
   compute (100 CU-hours a month) holds because the API's cron runs hourly and the database sleeps
   in between, using about 15. Every ten minutes would use about 90, too close; every minute about
   180, and the database would stop for the rest of the month.
