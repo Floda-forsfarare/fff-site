@@ -101,9 +101,9 @@ Nothing is deployed from a laptop. To undo a deploy, revert the change on GitHub
 DNS moves from Loopia to Cloudflare (the free plan), because a Cloudflare Worker can only answer on
 a domain whose DNS Cloudflare runs. The domain itself stays registered at Loopia.
 
-**DNSSEC is switched on at Loopia today.** It must be switched off at Loopia, and a day must pass,
-before the name servers change; otherwise the whole domain, mail included, stops resolving for
-most Swedish internet providers. It is switched on again in Cloudflare after the move.
+**DNSSEC must be off at Loopia for a day before the name servers change** (switched off on
+2026-12-12); otherwise the whole domain, mail included, stops resolving for most Swedish internet
+providers. It is switched on again in Cloudflare after the move.
 
 ### Records to carry over, as they are today at Loopia
 
@@ -164,10 +164,14 @@ In this order. The web hotel is cancelled last, and only once the site and info@
 The domain registration is never cancelled.
 
 **Now, whatever else happens**
-- [ ] Change the Loopia customer password, switch on two-step sign-in, and change every other
-      password there (FTP, database, mailboxes): the old WordPress site was compromised.
-- [ ] Check every mail forward at Loopia goes to an address the board knows.
-- [ ] Export the zone ("Exportera som zonfil till BIND") and keep the file with the club's records.
+- [x] Sign in to Loopia with BankID, which is Loopia's two-step sign-in (2026-12-12).
+- [ ] Set Loopia's account to take BankID only (Kontoinställningar, Inloggningsuppgifter), so a
+      password no longer opens it, and change every other password there (FTP, database,
+      mailboxes): the old WordPress site was compromised.
+- [ ] Check every mail forward at Loopia goes to an address the board knows (info@ checked on
+      2026-12-12).
+- [x] Export the zone ("Exportera som zonfil till BIND", at the foot of Loopia's DNS editor) and
+      keep the file with the club's records (2026-12-12).
 
 **Accounts and the first deploy**
 - [ ] Cloudflare, Neon, Resend, GitHub: on club addresses, two administrators, two-step sign-in.
@@ -236,30 +240,61 @@ The domain registration is never cancelled.
       for adults and pensioners, 400 kr for juniors, nothing below 12 (only in an adult's company).
 
 **DNS**
-- [ ] Lower the TTL of Loopia's records a day ahead.
-- [ ] Switch off DNSSEC at Loopia; wait a day.
+- [x] Lower the TTL of Loopia's records a day ahead (2026-12-12: 300 on the A and AAAA of `@` and
+      the A of `www`; the AAAA of `www` stayed at 3600).
+- [x] Switch off DNSSEC at Loopia (2026-12-12).
+- [ ] Wait a day, until `.se` has dropped the domain's DS record: `dig +short DS flodaforsfarare.se`
+      prints nothing. Not before then may the name servers change.
 - [ ] Add the domain to Cloudflare, import the exported zone file, then delete the records under
       "Records not carried over", and compare what is left with "Records to carry over". Then check
       that `send`, `rsend` and `resend._domainkey` came in with the import: a zone exported before
       2026-11-30 lacks them, so export again or add them from "Records to add". `send` and `rsend`
       must be DNS only, and `send` must hold nothing but its CNAME.
-- [ ] Change the name servers at Loopia to the two Cloudflare names.
-- [ ] Once Cloudflare shows the zone as active: switch on Image Transformations for the zone, add
-      the proxied `@` record (AAAA `100::`) and the redirect from the bare domain to `www` (both in
-      "Records to add").
-- [ ] End the test period, in one sitting with the next step (the form is closed in between), in
-      this order:
-      1. Close the form: tell the testers the test is over, delete the site repository's variables
-         `SIGNUP` and `MEMBER_API` (both: one left alone stops the build, and the form stays up), and
-         re-run the deploy job of the latest run on `main` (never an older run: it would deploy
-         older code). Once it has finished, the membership page on the site's `workers.dev` address
-         says signup opens soon. A page loaded before then still holds the form.
-      2. Shut out the test's address: in `fff-api`'s `wrangler.jsonc`, set `SITE_ORIGIN` to
+- [ ] Change the name servers at Loopia to the two Cloudflare names. From then on neither `www` nor
+      the bare domain answers on the web (mail is not affected) for a visitor whose resolver
+      already asks Cloudflare, until the next item has put the site and the bare domain's redirect
+      in place, and for up to about half an hour after, while resolvers remember the empty answer:
+      do the next item as soon as Cloudflare shows the zone as active.
+- [ ] Put the site on `www`, with the form closed. The API stays as it is in the test until
+      "Opening the form", below.
+      1. Close the form: tell the testers the test is over, and delete the site repository's
+         variables `SIGNUP` and `MEMBER_API` (both: one left alone stops the build, and the form
+         stays up). Switch on Image Transformations for the zone, and set the variable
+         `IMAGE_TRANSFORMS` to `on`. The variables are read when the site is built, at the merge
+         below.
+      2. Merge the change that adds the site's custom domain (`www.flodaforsfarare.se`) to its
+         `wrangler.jsonc`. Its deploy makes the `www` record and its certificate, and the site on
+         `www` and on `workers.dev` then says signup opens soon. From then on `workers.dev` shows no
+         images (the photos, the club's logo and the sponsors' logos): they all go through the
+         zone's Image Transformations, which do not reach `workers.dev`. A page loaded before the
+         deploy still holds the form, and the API still takes its signups into `Test`, as in the
+         test. The deploy token must reach the new zone: a token for all zones does, one for named
+         zones needs this one added. If the deploy fails on the custom domain, give the token Zone
+         Read, DNS Edit and Workers Routes Edit on the zone, and re-run the deploy job of the latest
+         run on `main` (never an older run: it would deploy older code). Wrangler deploys the new
+         build before it makes the custom domain, so after such a failure the closed form is already
+         live on `workers.dev`.
+      3. Add the proxied `@` record (AAAA `100::`) and the redirect from the bare domain to `www`
+         (both in "Records to add").
+- [ ] Switch DNSSEC on in Cloudflare and add its DS record at Loopia.
+
+**Check the site**
+- [ ] The site at https://www.flodaforsfarare.se, its photos, the old URLs, a 404 for anything else,
+      the security headers (`curl -D - https://www.flodaforsfarare.se/`), and the membership page:
+      it says signup opens soon.
+- [ ] The bare domain: `https://flodaforsfarare.se/foreningen/` and `http://flodaforsfarare.se/foreningen/`
+      must both land on `https://www.flodaforsfarare.se/foreningen/`, not on the start page. If the
+      `http://` one does not, switch on "Always Use HTTPS" for the zone.
+- [ ] Mail still comes in to info@, and Resend's domain page still finds its records.
+
+**Opening the form** (closed since the site went on `www`)
+- [ ] End the test period, in one sitting with the next item, in this order:
+      1. Shut out the test's address: in `fff-api`'s `wrangler.jsonc`, set `SITE_ORIGIN` to
          `https://www.flodaforsfarare.se` and add the API's custom domain (`api.flodaforsfarare.se`),
          and merge. `GOOGLE_SHEET_TAB` stays `Test` for now. Once it is deployed, the API answers
          only the real site, whose form is still closed, so no page on `workers.dev`, one left open
          included, can reach a checkout any more.
-      3. Delete the Worker secret `PARAKEY_ALLOWED_EMAILS` (`npx wrangler secret delete
+      2. Delete the Worker secret `PARAKEY_ALLOWED_EMAILS` (`npx wrangler secret delete
          PARAKEY_ALLOWED_EMAILS`, from the `fff-api` folder): without it the API gives no address a
          key, until "Clubhouse keys for everyone" is done. Then remove the keys test signups made on
          Parakey's "Access key" and, from 2026-12-11, on "Medlemmar 2027": the ones whose alias tag
@@ -269,18 +304,18 @@ The domain registration is never cancelled.
          alias tags, leave the ones on "Access key" (a test key stops working at the end of its
          season's year by itself, and a guess could take a tester's own key), and on "Medlemmar 2027"
          remove only those of the testers who are not members, since that key opens the clubhouse.
-      4. Put in the live Stripe keys ("Live, with the move of the domain", below). With the test
+      3. Put in the live Stripe keys ("Live, when the form opens", below). With the test
          keys still in when the form opens, a member could pay with the test card, pay nothing and
          be let in. From now on a payment with the test card is never recorded: the API refuses its
          webhook, since the signing secret is the live one, and Stripe retries it a few times over a
          few hours. A test checkout opened earlier can still be paid for a day: test money, nothing
          to do.
-      5. Empty the registry of the test period's signups in Neon's SQL editor
+      4. Empty the registry of the test period's signups in Neon's SQL editor
          (`truncate household, person, payment, federation_outbox;`): they are all tests, and paid
          ones would otherwise stay as members. It comes after the live keys, so no test payment can
          be recorded once it has run. Then look in Stripe's Dashboard, in live mode: it shows no
          payment yet. One that is there came around the closed form: refund it.
-      6. Delete the `Test` tab. Then empty the mail queue in Neon's SQL editor
+      5. Delete the `Test` tab. Then empty the mail queue in Neon's SQL editor
          (`delete from email_outbox;`): it removes what is still waiting, while test mail already
          sent has gone out.
 
@@ -289,26 +324,19 @@ The domain registration is never cancelled.
       step in this list.
 - [ ] Open the form on the real addresses. First, in `fff-api`'s `wrangler.jsonc`, set
       `GOOGLE_SHEET_TAB` back to `Anmälningar 2027` and `PAYMENT` to "card" (the test may have left
-      it "manual", and a `SIGNUP` that does not match keeps the form closed), and merge. Then set the site repository's
-      variables `SIGNUP` to `card`, `MEMBER_API` to `https://api.flodaforsfarare.se` and
-      `IMAGE_TRANSFORMS` to `on`, and
-      merge the change that adds the site's custom domain to its `wrangler.jsonc`. The variables are
-      read only when the site is built: setting them deploys nothing, so if they were set after the
-      merge, re-run the deploy job of the latest run on `main` (never an older run: it would deploy
-      older code), or push a new commit to `main`.
-- [ ] Switch DNSSEC on in Cloudflare and add its DS record at Loopia.
+      it "manual", and a `SIGNUP` that does not match keeps the form closed), and merge. Then set
+      the site repository's variables `SIGNUP` to `card` and `MEMBER_API` to
+      `https://api.flodaforsfarare.se`. They are read only when the site is built: setting them
+      deploys nothing, so re-run the deploy job of the latest run on `main` (never an older run: it
+      would deploy older code), or push a new commit to `main`.
 
 **Check, then close**
-- [ ] The site at https://www.flodaforsfarare.se, the old URLs, a 404 for anything else, the
-      security headers (`curl -D - https://www.flodaforsfarare.se/`), and the form: it shows the
-      memberships, loaded from `api.flodaforsfarare.se`.
+- [ ] The form at https://www.flodaforsfarare.se: it shows the memberships, loaded from
+      `api.flodaforsfarare.se`.
 - [ ] The live keys: submit the form once, with a test personnummer, and look at the address of the
       checkout it opens. It holds `cs_live_`, not `cs_test_`: the Worker takes either key, so look.
       Leave without paying: an unpaid signup writes no row and is removed after four days. The
       first real signup is the first row in "Anmälningar 2027".
-- [ ] The bare domain: `https://flodaforsfarare.se/foreningen/` and `http://flodaforsfarare.se/foreningen/`
-      must both land on `https://www.flodaforsfarare.se/foreningen/`, not on the start page. If the
-      `http://` one does not, switch on "Always Use HTTPS" for the zone.
 - [ ] info@ receives and sends from its new home.
 - [ ] Remove WordPress, its database and its FTP users at Loopia; then cancel the web hotel,
       keeping the domain.
@@ -382,13 +410,13 @@ nobody pays for real:
       events, then switch Swish on in test mode, and in live mode once the account is activated; no
       code changes.
 
-**Live, with the move of the domain** (the end of the test period, above):
+**Live, when the form opens** (the end of the test period, above):
 
 - [ ] In live mode: a webhook endpoint to `https://api.flodaforsfarare.se/api/stripe/webhook`, made
       the same way as the test one (the same two events, Snapshot, the same API version), and its
       signing secret. The live key (`sk_live_…`) and that secret go in the password manager as
       `fff/stripe-live-secret-key` and `fff/stripe-live-webhook-secret`.
-- [ ] While the form is closed (step 4 of "End the test period"), from the `fff-api` folder,
+- [ ] While the form is closed (step 3 of "End the test period"), from the `fff-api` folder,
       `STRIPE_SECRET_KEY` becomes the live key and `STRIPE_WEBHOOK_SECRET` the live endpoint's
       secret:
 
