@@ -20,5 +20,15 @@
   "workers_dev": true,
   "preview_urls": true,
   // No usage metrics to Cloudflare from wrangler, in CI or on a laptop.
-  "send_metrics": false
+  "send_metrics": false,
+
+  // The dev site, for the test period: the same pages as the Worker flodaforsfarare-site-dev on
+  // flodaforsfarare-site-dev.<account>.workers.dev, built with the form open (ci.yml, deploy-dev).
+  // routes is inherited by an environment, so it is emptied here: the dev site never takes www.
+  "env": {
+    "dev": {
+      "name": "flodaforsfarare-site-dev",
+      "routes": []
+    }
+  }
 }
