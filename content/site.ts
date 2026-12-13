@@ -312,13 +312,18 @@ export const pages: readonly Page[] = [
           { kind: "illustration", picture: art.world },
         ],
       },
+      // The holiday greeting, in the place of the annual meeting until early January 2027; then the
+      // next annual meeting goes here.
       {
-        ...annualMeeting2026,
+        title: "God jul och gott nytt år",
         blocks: [
-          ...annualMeeting2026.blocks,
           p(
-            { text: "Klubbinfo", href: "/foreningen/klubbinfo/" },
-            " har mer om styrelsens verksamhetsberättelse, verksamhetsplanen och förslagen till årsmötet.",
+            "Tack för ett fint paddlingsår! Vi önskar alla medlemmar, familjer och vänner till klubben en riktigt god jul och ett gott nytt år.",
+          ),
+          p(
+            "Vi ses på vattnet 2027! Nyheter om den nya säsongen kommer här och på vår ",
+            { text: "sida på Facebook", href: FACEBOOK_URL },
+            ".",
           ),
         ],
       },
