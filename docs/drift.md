@@ -88,8 +88,9 @@ pass show fff/resend-api-key | npx wrangler secret put RESEND_API_KEY
 2. CI checks it: lint (site), types, tests, and a full build. The site's pull request also gets a
    preview address, shown in the CI log, built without `SIGNUP` so its page says signup opens soon.
    The API has no preview: it would share production's secrets and write to the real spreadsheet.
-3. When the pull request is merged to `main`, CI deploys: the site straight away; the API after
-   applying any new database migrations to Neon.
+3. When the pull request is merged to `main`, CI deploys: the site straight away, and during the
+   test period the dev site too ("Test period", below); the API after applying any new database
+   migrations to Neon.
 
 A migration must work with the code that is still running, because it runs just before the new
 code goes out: add a column first, stop using it later, remove it in a later release.
@@ -193,12 +194,15 @@ The domain registration is never cancelled.
 - [ ] In the board's spreadsheet, duplicate the tab "Anmälningar 2027", name the copy `Test`, and
       delete its rows below the headings. Test signups land there, never in the real tab.
 - [ ] `fff-api`'s `wrangler.jsonc` points the API at the test: `SITE_ORIGIN` is the site's
-      `workers.dev` address and `GOOGLE_SHEET_TAB` is `Test`. Merged to `main`, it is deployed.
+      `workers.dev` address (the dev site's since 2026-12-13, below) and `GOOGLE_SHEET_TAB` is
+      `Test`. Merged to `main`, it is deployed.
 - [ ] Set the site repository's variables `SIGNUP` to the way `PAYMENT` is in `fff-api`'s
       `wrangler.jsonc` (`card`, or `manual` from 2026-12-11) and `MEMBER_API` to
       `https://fff-api.flodaforsfarare.workers.dev`, then re-run the deploy job of the latest run on
-      `main`: the variables are read only when the site is built.
-- [ ] Open the form on the site's `workers.dev` address: it shows the memberships, not "Anmälan är
+      `main`: the variables are read only when the site is built. Since 2026-12-13 the test runs on
+      the dev site, which CI builds with its own values, not these (below).
+- [ ] Open the form on the dev site (on the site's own `workers.dev` address until 2026-12-13,
+      which since then shows the closed form of `www`): it shows the memberships, not "Anmälan är
       tillfälligt stängd". That proves `MEMBER_API` and `SITE_ORIGIN` match.
 - [ ] Sign up from the form, with one of Skatteverket's test personnummer (open data,
       "Testpersonnummer" on skatteverket.se), never your own. The list starts with the 1890s, which
@@ -212,13 +216,21 @@ The domain registration is never cancelled.
 - The form is for testers only, but anyone who finds the address can sign up. With card, the
   checkout is in Stripe's test mode, where no real card is charged: nobody pays for real, and there
   is nothing to refund. A signup left unpaid writes no row and is removed after four days.
-- From 2026-12-11 the test runs payment by hand instead, until Erik says otherwise: `PAYMENT` is
-  "manual" in `fff-api`'s `wrangler.jsonc` and `SIGNUP` is `manual` (switching: "How members sign
-  up", below). A signup counts at once, with no checkout: its row lands in `Test`, every address in
-  `PARAKEY_ALLOWED_EMAILS` gets the members' key "Medlemmar 2027", which opens the clubhouse for real
-  ("Clubhouse keys for everyone", below), and the confirmation, with the club's real Swish number
-  and bankgiro, waits in the mail queue until Resend's domain is verified (Mail, below). Anyone who
-  finds the address can sign up, and could pay for real: refund a payment that comes from the test.
+- From 2026-12-11 to 2026-12-13 the test ran payment by hand instead: `PAYMENT` was "manual" in
+  `fff-api`'s `wrangler.jsonc` and `SIGNUP` was `manual` (switching: "How members sign up", below).
+  A signup counted at once, with no checkout: its row landed in `Test`, every address in
+  `PARAKEY_ALLOWED_EMAILS` got the members' key "Medlemmar 2027", which opens the clubhouse for real
+  ("Clubhouse keys for everyone", below), and the confirmation carried the club's real Swish number
+  and bankgiro. Refund a payment that came from the test.
+- From 2026-12-13, with the real site on `www` and its form closed, the test runs on a dev site of
+  its own, https://flodaforsfarare-site-dev.flodaforsfarare.workers.dev: CI's `deploy-dev` job
+  builds it from `main` with `SIGNUP` "card" and the API's `workers.dev` address, and deploys it as
+  the Worker `flodaforsfarare-site-dev` (`wrangler.jsonc`, `env.dev`, which has no routes, so it
+  never takes `www`; the site repository's variables are not read for it). In `fff-api`'s
+  `wrangler.jsonc`, `PAYMENT` is "card" and `SITE_ORIGIN` is the dev site, and the Worker secret
+  `PARAKEY_ALLOWED_EMAILS` is "everyone" (Erik's choice): every paid test signup gets "Medlemmar
+  2027", which opens the clubhouse for real, and anyone who finds the address can pay with Stripe's
+  test card, for free, and get it. "End the test period" ends the dev site.
 
 **Mail**
 - [ ] Decide where info@ lives. Set it up there, and move old mail if it is to be kept.
@@ -256,28 +268,25 @@ The domain registration is never cancelled.
       in place, and for up to about half an hour after, while resolvers remember the empty answer:
       do the next item as soon as Cloudflare shows the zone as active.
 - [ ] Put the site on `www`, with the form closed. The API stays as it is in the test until
-      "Opening the form", below, but gives no more keys.
+      "Opening the form", below.
       1. Close the form: tell the testers the test is over, and delete the site repository's
          variables `SIGNUP` and `MEMBER_API` (both: one left alone stops the build, and the form
          stays up). Switch on Image Transformations for the zone, and set the variable
          `IMAGE_TRANSFORMS` to `on`. The variables are read when the site is built, at the merge
-         below. Then delete the Worker secret `PARAKEY_ALLOWED_EMAILS` (`npx wrangler secret delete
-         PARAKEY_ALLOWED_EMAILS`, from the `fff-api` folder): without it the API gives no address a
-         key until "Clubhouse keys for everyone" is done, so a signup that still reaches it (from a
-         page loaded before the deploy below, or sent to the API directly) gets none. The testers'
-         keys stay until "End the test period".
+         below. On 2026-12-13 the test went on at a dev site of its own ("Test period", above), so
+         `PARAKEY_ALLOWED_EMAILS` stays until "End the test period".
       2. Merge the change that adds the site's custom domain (`www.flodaforsfarare.se`) to its
          `wrangler.jsonc`. Its deploy makes the `www` record and its certificate, and the site on
          `www` and on `workers.dev` then says signup opens soon. From then on `workers.dev` shows no
          images (the photos, the club's logo and the sponsors' logos): they all go through the
          zone's Image Transformations, which do not reach `workers.dev`. A page loaded before the
          deploy still holds the form, and the API still takes its signups into `Test`, as in the
-         test, but without a key. The deploy token must reach the new zone: a token for all zones
-         does, one for named zones needs this one added. If the deploy fails on the custom domain,
-         give the token Zone Read, DNS Edit and Workers Routes Edit on the zone, and re-run the
-         deploy job of the latest run on `main` (never an older run: it would deploy older code).
-         Wrangler deploys the new build before it makes the custom domain, so after such a failure
-         the closed form is already live on `workers.dev`.
+         test. The deploy token must reach the new zone: a token for all zones does, one for named
+         zones needs this one added. If the deploy fails on the custom domain, give the token Zone
+         Read, DNS Edit and Workers Routes Edit on the zone, and re-run the deploy job of the latest
+         run on `main` (never an older run: it would deploy older code). Wrangler deploys the new
+         build before it makes the custom domain, so after such a failure the closed form is already
+         live on `workers.dev`.
       3. Add the proxied `@` record (AAAA `100::`) and the redirect from the bare domain to `www`
          (both in "Records to add").
 - [ ] Switch DNSSEC on in Cloudflare and add its DS record at Loopia.
@@ -294,19 +303,25 @@ The domain registration is never cancelled.
 **Opening the form** (closed since the site went on `www`)
 - [ ] End the test period, in one sitting with the next item, in this order:
       1. Shut out the test's address: in `fff-api`'s `wrangler.jsonc`, set `SITE_ORIGIN` to
-         `https://www.flodaforsfarare.se` and add the API's custom domain (`api.flodaforsfarare.se`),
-         and merge. `GOOGLE_SHEET_TAB` stays `Test` for now. Once it is deployed, the API answers
-         only the real site, whose form is still closed, so no page on `workers.dev`, one left open
-         included, can reach a checkout any more.
-      2. Remove the keys test signups made on Parakey's "Access key" and, from 2026-12-11, on
-         "Medlemmar 2027": the ones whose alias tag starts with `floda-forsfarare-` (a key made by
-         hand has none). A tester who is a member then has a key only once one is made by hand, as
-         every member does until "Clubhouse keys for everyone" is done: with the secret
-         `PARAKEY_ALLOWED_EMAILS` gone since the site went on `www`, the API gives none. If Parakey
-         shows no alias tags, leave the ones on "Access key" (a test key stops working at the end of
-         its season's year by itself, and a guess could take a tester's own key), and on "Medlemmar
-         2027" remove only those of the testers who are not members, since that key opens the
-         clubhouse.
+         `https://www.flodaforsfarare.se` and add the API's custom domain
+         (`api.flodaforsfarare.se`), and merge. `GOOGLE_SHEET_TAB` stays `Test` for now. Once it is
+         deployed, the API answers only the real site, whose form is still closed, so no page on
+         `workers.dev`, one left open included, can reach a checkout any more. That ends the dev
+         site: remove the `deploy-dev` job from the site's `ci.yml` and `env.dev` from its
+         `wrangler.jsonc`, and delete the Worker `flodaforsfarare-site-dev` in Cloudflare (Workers &
+         Pages).
+      2. Delete the Worker secret `PARAKEY_ALLOWED_EMAILS` (`npx wrangler secret delete
+         PARAKEY_ALLOWED_EMAILS`, from the `fff-api` folder): without it the API gives no address a
+         key, until "Clubhouse keys for everyone" is done. Then remove the keys test signups made on
+         Parakey's "Access key" and, from 2026-12-11, on "Medlemmar 2027": the ones whose alias tag
+         starts with `floda-forsfarare-` (a key made by hand has none). A tester who is a member
+         then has a key only once one is made by hand, as every member does until "Clubhouse keys
+         for everyone" is done: with the secret gone, the API gives none. If Parakey shows no alias
+         tags, leave the ones on "Access key" (a test key stops working at the end of its season's
+         year by itself, and a guess could take a tester's own key); on "Medlemmar 2027", which
+         opens the clubhouse and went to anyone who paid on the dev site with the test card, take
+         the addresses from the `Test` tab before step 5 deletes it, and remove every key there that
+         is not a member's (when in doubt, remove it and make the member a key by hand).
       3. Put in the live Stripe keys ("Live, when the form opens", below). With the test
          keys still in when the form opens, a member could pay with the test card, pay nothing and
          be let in. From now on a payment with the test card is never recorded: the API refuses its
@@ -380,9 +395,8 @@ form and `fff-api` stay as they are, so the club can go back to `manual` or `car
 ## Card payment through Stripe
 
 The board takes card payment through Stripe (2026-12-05): `PAYMENT` "card" in `fff-api`'s
-`wrangler.jsonc`, and payment by hand stays one flag away ("manual"). From 2026-12-11 the test
-period runs payment by hand (above): the test-mode steps below need `PAYMENT` and `SIGNUP` on
-card again. With
+`wrangler.jsonc`, and payment by hand stays one flag away ("manual"). From 2026-12-11 to 2026-12-13
+the test period ran payment by hand; since then it runs card again, on the dev site (above). With
 card, a member pays in Stripe's checkout; the clubhouse key and the receipt come once Stripe says
 the signup is paid; paying later (by 28 January) is not offered; and a signup never paid stays out
 of the board's spreadsheet and is removed after four days.
@@ -456,8 +470,10 @@ gym inside has a code lock of its own, and its code comes in the gym's Messenger
 the API. During the test period the key goes only to the testers' addresses in
 `PARAKEY_ALLOWED_EMAILS`: on the test key "Access key" until 2026-12-11, and since then on the
 members' key "Medlemmar 2027", which opens the clubhouse for real (Erik, to test it with payment by
-hand). From the move to `www`, with the secret deleted, it goes to nobody. "End the test period"
-removes the testers' keys. For every member, once "End the test period" is done (under "Opening the
+hand). From 2026-12-13, on the dev site with card, it goes to every address that signs up and pays
+with Stripe's test card (`PARAKEY_ALLOWED_EMAILS` is "everyone", Erik's choice), so anyone who finds
+the dev site's address can get it. "End the test period" deletes the secret and removes the test
+keys. For every member, once "End the test period" is done (under "Opening the
 form"; not at the move to `www`, while the API still answers `workers.dev` and fills `Test`):
 
 - [x] The board makes the key members get in Parakey, one access per season named "Medlemmar
