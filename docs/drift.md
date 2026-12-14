@@ -182,13 +182,16 @@ The domain registration is never cancelled.
       `MEMBER_API` are set in the test period below.
 - [ ] Choose the account's `workers.dev` subdomain in Cloudflare (Workers & Pages, Account details;
       this club's is `flodaforsfarare`). A Worker answers on `<name>.<subdomain>.workers.dev`: the
-      site on `flodaforsfarare-site.flodaforsfarare.workers.dev`, the API on
+      site on `flodaforsfarare-site.flodaforsfarare.workers.dev` (switched off on 2026-12-14, once
+      the site was on `www` and the test on a dev site of its own), the API on
       `fff-api.flodaforsfarare.workers.dev`. With another subdomain, use its addresses below.
-- [ ] Merge to `main`: CI deploys the API and the site on their `workers.dev` addresses. Until this
-      first deploy has made the site's Worker, a pull request's preview job fails ("Worker does not
-      yet exist"); merge the first change without waiting for it.
-- [ ] Check the site loads on its `workers.dev` address. Its membership page says signup opens
-      soon until the test period below.
+- [ ] Merge to `main`: CI deploys the API and the site on their `workers.dev` addresses (the site
+      has had none of its own since 2026-12-14: it is on `www`, and the test on the dev site). Until
+      this first deploy has made the site's Worker, a pull request's preview job fails ("Worker does
+      not yet exist"); merge the first change without waiting for it.
+- [ ] Check the site loads: on `www` since 2026-12-13, and on its `workers.dev` address until
+      2026-12-14. Its membership page says signup opens soon: until the test period below, and on
+      `www` until "Opening the form".
 
 **Test period, on `workers.dev`**
 - [ ] In the board's spreadsheet, duplicate the tab "Anmälningar 2027", name the copy `Test`, and
@@ -202,8 +205,9 @@ The domain registration is never cancelled.
       `main`: the variables are read only when the site is built. Since 2026-12-13 the test runs on
       the dev site, which CI builds with its own values, not these (below).
 - [ ] Open the form on the dev site (on the site's own `workers.dev` address until 2026-12-13,
-      which since then shows the closed form of `www`): it shows the memberships, not "Anmälan är
-      tillfälligt stängd". That proves `MEMBER_API` and `SITE_ORIGIN` match.
+      which then showed the closed form of `www` and is off since 2026-12-14): it shows the
+      memberships, not "Anmälan är tillfälligt stängd". That proves `MEMBER_API` and `SITE_ORIGIN`
+      match.
 - [ ] Sign up from the form, with one of Skatteverket's test personnummer (open data,
       "Testpersonnummer" on skatteverket.se), never your own. The list starts with the 1890s, which
       the form refuses: pick one born in a year that fits the age you test. With card, the form
@@ -286,7 +290,9 @@ The domain registration is never cancelled.
          Read, DNS Edit and Workers Routes Edit on the zone, and re-run the deploy job of the latest
          run on `main` (never an older run: it would deploy older code). Wrangler deploys the new
          build before it makes the custom domain, so after such a failure the closed form is already
-         live on `workers.dev`.
+         live on `workers.dev`. Since 2026-12-14 the site has no `workers.dev` address of its own
+         (`workers_dev` is false in its `wrangler.jsonc`); only a pull request's preview URL is
+         still there.
       3. Add the proxied `@` record (AAAA `100::`) and the redirect from the bare domain to `www`
          (both in "Records to add").
 - [ ] Switch DNSSEC on in Cloudflare and add its DS record at Loopia.

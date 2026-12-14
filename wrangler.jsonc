@@ -16,19 +16,23 @@
   // needs the zone active on this account (docs/drift.md, the DNS steps). The bare domain redirects
   // to www with a Redirect Rule, so the API's CORS sees one origin.
   "routes": [{ "pattern": "www.flodaforsfarare.se", "custom_domain": true }],
-  // Also on flodaforsfarare-site.<account>.workers.dev.
-  "workers_dev": true,
+  // Not on flodaforsfarare-site.<account>.workers.dev since 2026-12-14: there it was only a copy of
+  // www without its images (Image Transformations are the zone's), and the test has a dev site of
+  // its own. A pull request's preview URL still works: preview_urls is separate from workers_dev.
+  "workers_dev": false,
   "preview_urls": true,
   // No usage metrics to Cloudflare from wrangler, in CI or on a laptop.
   "send_metrics": false,
 
   // The dev site, for the test period: the same pages as the Worker flodaforsfarare-site-dev on
   // flodaforsfarare-site-dev.<account>.workers.dev, built with the form open (ci.yml, deploy-dev).
-  // routes is inherited by an environment, so it is emptied here: the dev site never takes www.
+  // routes and workers_dev are inherited by an environment, so they are set here: the dev site
+  // never takes www, and stays on workers.dev.
   "env": {
     "dev": {
       "name": "flodaforsfarare-site-dev",
-      "routes": []
+      "routes": [],
+      "workers_dev": true
     }
   }
 }
