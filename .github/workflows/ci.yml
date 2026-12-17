@@ -79,6 +79,7 @@ jobs:
     concurrency:
       group: production
       cancel-in-progress: false
+      queue: max # every waiting run is kept, so a pending newest commit is not cancelled by an older one
     # For the build and its test alike: the test checks the build against the way to sign up it was given.
     env:
       NEXT_PUBLIC_SIGNUP: ${{ vars.SIGNUP }}
@@ -95,7 +96,17 @@ jobs:
       - run: npm run build
       # The build that ships is the one tested.
       - run: npm test
-      - run: npx wrangler deploy
+      # Runs for two pushes close together can finish in either order. Only main's latest commit is
+      # deployed, so an older run that finishes last never puts back what a newer one deployed. If
+      # main cannot be read, the step fails: it neither deploys nor skips without saying so.
+      - name: Deploy, if this is still main's latest commit
+        shell: bash # with pipefail: a failed ls-remote fails the step instead of leaving latest empty
+        run: |
+          latest=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [ "$latest" != "$GITHUB_SHA" ]; then
+            echo "::notice::main is at $latest: not deploying the older $GITHUB_SHA"; exit 0
+          fi
+          npx wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -111,6 +122,7 @@ jobs:
     concurrency:
       group: dev
       cancel-in-progress: false
+      queue: max # every waiting run is kept, so a pending newest commit is not cancelled by an older one
     env:
       NEXT_PUBLIC_SIGNUP: card
       NEXT_PUBLIC_MEMBER_API: https://fff-api.flodaforsfarare.workers.dev
@@ -123,7 +135,15 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
-      - run: npx wrangler deploy --env dev
+      # As in deploy: only main's latest commit.
+      - name: Deploy, if this is still main's latest commit
+        shell: bash # with pipefail: a failed ls-remote fails the step instead of leaving latest empty
+        run: |
+          latest=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [ "$latest" != "$GITHUB_SHA" ]; then
+            echo "::notice::main is at $latest: not deploying the older $GITHUB_SHA"; exit 0
+          fi
+          npx wrangler deploy --env dev
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
