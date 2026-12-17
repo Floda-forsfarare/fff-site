@@ -291,11 +291,11 @@ The domain registration is never cancelled.
          test. The deploy token must reach the new zone: a token for all zones does, one for named
          zones needs this one added. If the deploy fails on the custom domain, give the token Zone
          Read, DNS Edit and Workers Routes Edit on the zone, and re-run the deploy job of the latest
-         run on `main` (never an older run: it would deploy older code). Wrangler deploys the new
-         build before it makes the custom domain, so after such a failure the closed form is already
-         live on `workers.dev`. Since 2026-12-14 the site has no `workers.dev` address of its own
-         (`workers_dev` is false in its `wrangler.jsonc`); only a pull request's preview URL is
-         still there.
+         run on `main` (an older run deploys nothing: CI deploys only `main`'s latest commit).
+         Wrangler deploys the new build before it makes the custom domain, so after such a failure
+         the closed form is already live on `workers.dev`. Since 2026-12-14 the site has no
+         `workers.dev` address of its own (`workers_dev` is false in its `wrangler.jsonc`); only a
+         pull request's preview URL is still there.
       3. Add the proxied `@` record (AAAA `100::`) and the redirect from the bare domain to `www`
          (both in "Records to add").
 - [ ] Switch DNSSEC on in Cloudflare and add its DS record at Loopia.
@@ -357,8 +357,8 @@ The domain registration is never cancelled.
       it "manual", and a `SIGNUP` that does not match keeps the form closed), and merge. Then set
       the site repository's variables `SIGNUP` to `card` and `MEMBER_API` to
       `https://api.flodaforsfarare.se`. They are read only when the site is built: setting them
-      deploys nothing, so re-run the deploy job of the latest run on `main` (never an older run: it
-      would deploy older code), or push a new commit to `main`.
+      deploys nothing, so re-run the deploy job of the latest run on `main` (an older run deploys
+      nothing: CI deploys only `main`'s latest commit), or push a new commit to `main`.
 
 **Check, then close**
 - [ ] The form at https://www.flodaforsfarare.se: it shows the memberships, loaded from
