@@ -496,7 +496,7 @@ export const pages: readonly Page[] = [
               [
                 "Nyckeln till klubbhuset kommer i appen Parakey. Är du ny i Parakey får du först en inbjudan från Parakey till din e-post.",
               ],
-              ["Har du valt gym: koden till gymmets kodlås och löpande information kommer i gymmets Messenger-grupp."],
+              ["Har du valt gym: koden till gymmets kodlås står i kvittot. Löpande information om gymmet kommer i gymmets Messenger-grupp."],
               ["Gymmet är öppet varje dag 06.00–22.00. Pass bokas på högst en och en halv timme."],
               ["Frågor? Mejla ", { text: "info@flodaforsfarare.se", href: "mailto:info@flodaforsfarare.se" }, "."],
             ],

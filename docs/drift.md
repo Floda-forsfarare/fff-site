@@ -15,7 +15,7 @@ needs programming. Last checked: 2026-11-24.
 | Signups, until our own registry takes over | The board's Google spreadsheet, tab "Anmälningar 2027" (tab `Test` during the test period) | `fff-api` | Nothing |
 | Logs and alerts | Grafana Cloud (Free) and Cloudflare's Workers Logs | `fff-api` | Nothing |
 | Code, deploys and previews | GitHub, GitHub Actions | both | Nothing |
-| Clubhouse keys, for every member (the gym inside has a code lock of its own, its code given in the gym's Messenger group) | Parakey (made by the API once a signup is paid, for the addresses in `PARAKEY_ALLOWED_EMAILS`; removed by hand) | `fff-api` | The club's Parakey plan |
+| Clubhouse keys, for every member (the gym inside has a code lock of its own, its code given in the mail of a signup with gym) | Parakey (made by the API once a signup is paid, for the addresses in `PARAKEY_ALLOWED_EMAILS`; removed by hand) | `fff-api` | The club's Parakey plan |
 | Card payment, and Swish once Stripe grants it (the board, 2026-12-05) | Stripe | `fff-api` | Stripe's fee per payment |
 | Newsletters and mass mailings | IdrottsArenan, **never** this service | none | Included in membership of the federation |
 | The domain name | Loopia, as registrar only | none | The yearly domain fee |
@@ -57,7 +57,8 @@ Fill in the names in the club's own records, not here: this file is public with 
 ## Where the secrets are
 
 A secret is never written in the code, in this file, in a chat or in an e-mail. Each lives in the
-service that uses it, and a copy in the club's password manager.
+service that uses it, and a copy in the club's password manager. `GYM_CODE` is the one exception:
+members get it, in the mails of a signup with gym and in the gym's Messenger group.
 
 | Secret | Used by | Kept in |
 |---|---|---|
@@ -69,6 +70,7 @@ service that uses it, and a copy in the club's password manager.
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (card payment; test keys until the domain moves) | the API Worker | Worker secrets |
 | `SEALING_KEY` (card payment; seals the personnummer, unreadable without it) | the API Worker | Worker secret, and the password manager first |
 | `PARAKEY_TOKEN`, `PARAKEY_ALLOWED_EMAILS` (clubhouse keys) | the API Worker | Worker secrets |
+| `GYM_CODE` (the code of the gym's lock: the mails of a signup with gym give it, so it is kept out of the public repositories, not from members) | the API Worker | Worker secret |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | deploys from CI | GitHub: environment `production` (fff-api), repository secrets (fff-site) |
 
 Plain settings (the site's address, the sender, the spreadsheet's tab) are in each repository's
@@ -234,7 +236,8 @@ The domain registration is never cancelled.
   `wrangler.jsonc`, `PAYMENT` is "card" and `SITE_ORIGIN` is the dev site, and the Worker secret
   `PARAKEY_ALLOWED_EMAILS` is "everyone" (Erik's choice): every paid test signup gets "Medlemmar
   2027", which opens the clubhouse for real, and anyone who finds the address can pay with Stripe's
-  test card, for free, and get it. "End the test period" ends the dev site.
+  test card, for free, and get it, and with gym the gym's code too once `GYM_CODE` is set. "End the
+  test period" ends the dev site.
 
 **Mail**
 - [ ] Decide where info@ lives. Set it up there, and move old mail if it is to be kept.
@@ -327,7 +330,9 @@ The domain registration is never cancelled.
          year by itself, and a guess could take a tester's own key); on "Medlemmar 2027", which
          opens the clubhouse and went to anyone who paid on the dev site with the test card, take
          the addresses from the `Test` tab before step 5 deletes it, and remove every key there that
-         is not a member's (when in doubt, remove it and make the member a key by hand).
+         is not a member's (when in doubt, remove it and make the member a key by hand). The gym's
+         code went the same way to anyone who paid on the dev site with gym: give the lock a new
+         code, put it in `GYM_CODE` and the password manager, and tell the gym's Messenger group.
       3. Put in the live Stripe keys ("Live, when the form opens", below). With the test
          keys still in when the form opens, a member could pay with the test card, pay nothing and
          be let in. From now on a payment with the test card is never recorded: the API refuses its
@@ -468,18 +473,21 @@ pass show fff/sealing-key | head -1 | npx wrangler secret put SEALING_KEY
 
 The API grants the clubhouse key to every member, gym or not (the board, 2026-11-30, 2026-12-01 and
 2026-12-05): with card once Stripe says the signup is paid, by hand at signup, before payment. One
-key per address, the member's own (required from 18) or the main
-contact's. Parakey sends its own invitation to an address it has no account for; one that already
-has an account finds the key in the app. The key works as long as the season's access, to New Year
-after the season. The
-gym inside has a code lock of its own, and its code comes in the gym's Messenger group, not from
-the API. During the test period the key goes only to the testers' addresses in
+key per address, the member's own (required from 18) or the main contact's. Parakey sends its own
+invitation to an address it has no account for; one that already has an account finds the key in the
+app. The key works as long as the season's access, to New Year after the season. The gym inside has
+a code lock of its own. Since 2026-12-17 the mails of a signup with gym give its code, from the
+Worker secret `GYM_CODE` (`npx wrangler secret put GYM_CODE`, from the `fff-api` folder); without
+the secret they say the code comes in the gym's Messenger group. When the lock gets a new code, put
+it in the secret and the password manager: every mail still waiting gets the new one, while mails
+already sent keep the old. Keep the secret set: the page after a card payment says the code is in
+the receipt. During the test period the key goes only to the testers' addresses in
 `PARAKEY_ALLOWED_EMAILS`: on the test key "Access key" until 2026-12-11, and since then on the
 members' key "Medlemmar 2027", which opens the clubhouse for real (Erik, to test it with payment by
 hand). From 2026-12-13, on the dev site with card, it goes to every address that signs up and pays
 with Stripe's test card (`PARAKEY_ALLOWED_EMAILS` is "everyone", Erik's choice), so anyone who finds
-the dev site's address can get it. "End the test period" deletes the secret and removes the test
-keys. For every member, once "End the test period" is done (under "Opening the
+the dev site's address can get it. "End the test period" deletes `PARAKEY_ALLOWED_EMAILS` and
+removes the test keys. For every member, once "End the test period" is done (under "Opening the
 form"; not at the move to `www`, while the API still answers `workers.dev` and fills `Test`):
 
 - [x] The board makes the key members get in Parakey, one access per season named "Medlemmar
