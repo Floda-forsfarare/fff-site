@@ -266,3 +266,12 @@ test("the DNS checklist gives the bare domain a proxied record for its Redirect 
   const drift = readFileSync(path.join(import.meta.dirname, "..", "docs", "drift.md"), "utf8");
   assert.match(drift, /\| `@` \| AAAA `100::`, proxied/);
 });
+
+test("the gym's new code is set only after the mail queue is emptied", () => {
+  const drift = readFileSync(path.join(import.meta.dirname, "..", "docs", "drift.md"), "utf8");
+  const recode = drift.indexOf("give the gym's lock a new code");
+  // From step 5: the Mail checklist above has an earlier `delete from email_outbox;` of its own.
+  const emptied = drift.indexOf("`delete from email_outbox;`", drift.indexOf("5. Delete the `Test` tab"));
+  assert.ok(emptied > 0 && recode > emptied, "the recode comes after step 5 empties the mail queue");
+  assert.ok(recode > drift.indexOf("3. Put in the live Stripe keys"));
+});
