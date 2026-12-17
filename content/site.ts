@@ -367,14 +367,14 @@ export const pages: readonly Page[] = [
             "Floda Forsfarare är en förening för paddling i Dala-Floda med omnejd, för alla åldrar: från lugnt tempo på slätvatten till tävling på elitnivå. Sedan 1976 är Lissfors vårt hem.",
           ),
           p(
-            "Forsen nedanför dammen är vår träningsplats: här tränar barn, ungdomar och vuxna, här går våra kurser, och här har SM i kanotslalom avgjorts.",
+            "Lissforsen utanför klubbhuset är där vi paddlar mest: här tränar barn, ungdomar och vuxna, och här brukar det hållas tävlingar flera gånger per år.",
           ),
           { kind: "photo", picture: photos.youthBeach },
           { kind: "photo", picture: photos.youthTraining },
           { kind: "photo", picture: photos.slalomSplash },
           { kind: "photo", picture: photos.slalomGates },
           p(
-            "Vi paddlar också kanadensare och havskajak, och har en grupp för långfärd. Som medlem använder du klubbens utrustning gratis vid klubbens aktiviteter, och kanadensare och havskajaker går också att ",
+            "Vi paddlar också kanadensare och havskajak, i långfärdsgruppen som paddlar i älven och i fina sjöar i omnejd. Som medlem använder du klubbens utrustning gratis vid klubbens aktiviteter, och kanadensare och havskajaker går också att ",
             { text: "hyra", href: "/foreningen/hyr-kanot-och-kajak/" },
             ".",
           ),
