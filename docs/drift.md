@@ -330,9 +330,7 @@ The domain registration is never cancelled.
          year by itself, and a guess could take a tester's own key); on "Medlemmar 2027", which
          opens the clubhouse and went to anyone who paid on the dev site with the test card, take
          the addresses from the `Test` tab before step 5 deletes it, and remove every key there that
-         is not a member's (when in doubt, remove it and make the member a key by hand). The gym's
-         code went the same way to anyone who paid on the dev site with gym: give the lock a new
-         code, put it in `GYM_CODE` and the password manager, and tell the gym's Messenger group.
+         is not a member's (when in doubt, remove it and make the member a key by hand).
       3. Put in the live Stripe keys ("Live, when the form opens", below). With the test
          keys still in when the form opens, a member could pay with the test card, pay nothing and
          be let in. From now on a payment with the test card is never recorded: the API refuses its
@@ -346,7 +344,10 @@ The domain registration is never cancelled.
          payment yet. One that is there came around the closed form: refund it.
       5. Delete the `Test` tab. Then empty the mail queue in Neon's SQL editor
          (`delete from email_outbox;`): it removes what is still waiting, while test mail already
-         sent has gone out.
+         sent has gone out. Only then give the gym's lock a new code, put it in `GYM_CODE` and the
+         password manager, and tell the gym's Messenger group: the code went to anyone who paid on
+         the dev site with gym, and mail still waiting is sent with the code in `GYM_CODE` at that
+         moment, so a new code set earlier would reach them in a waiting receipt.
 
       The spreadsheet's version history may still hold the test rows. A real personnummer in the
       `Test` tab, whoever put it there, is a personal data incident for the board to handle, not a
@@ -480,15 +481,17 @@ a code lock of its own. Since 2026-12-17 the mails of a signup with gym give its
 Worker secret `GYM_CODE` (`npx wrangler secret put GYM_CODE`, from the `fff-api` folder); without
 the secret they say the code comes in the gym's Messenger group. When the lock gets a new code, put
 it in the secret and the password manager: every mail still waiting gets the new one, while mails
-already sent keep the old. Keep the secret set: the page after a card payment says the code is in
-the receipt. During the test period the key goes only to the testers' addresses in
-`PARAKEY_ALLOWED_EMAILS`: on the test key "Access key" until 2026-12-11, and since then on the
-members' key "Medlemmar 2027", which opens the clubhouse for real (Erik, to test it with payment by
-hand). From 2026-12-13, on the dev site with card, it goes to every address that signs up and pays
-with Stripe's test card (`PARAKEY_ALLOWED_EMAILS` is "everyone", Erik's choice), so anyone who finds
-the dev site's address can get it. "End the test period" deletes `PARAKEY_ALLOWED_EMAILS` and
-removes the test keys. For every member, once "End the test period" is done (under "Opening the
-form"; not at the move to `www`, while the API still answers `workers.dev` and fills `Test`):
+already sent keep the old. One exception: a mail the API sends again within a day of Resend taking
+it (after a time-out, say) is refused, with an alert; that member already has it, with the old code.
+Keep the secret set: the page after a card payment says the code is in the receipt. During the test
+period the key goes only to the testers' addresses in `PARAKEY_ALLOWED_EMAILS`: on the test key
+"Access key" until 2026-12-11, and since then on the members' key "Medlemmar 2027", which opens the
+clubhouse for real (Erik, to test it with payment by hand). From 2026-12-13, on the dev site with
+card, it goes to every address that signs up and pays with Stripe's test card
+(`PARAKEY_ALLOWED_EMAILS` is "everyone", Erik's choice), so anyone who finds the dev site's address
+can get it. "End the test period" deletes `PARAKEY_ALLOWED_EMAILS` and removes the test keys. For
+every member, once "End the test period" is done (under "Opening the form"; not at the move to
+`www`, while the API still answers `workers.dev` and fills `Test`):
 
 - [x] The board makes the key members get in Parakey, one access per season named "Medlemmar
       {season}", so Parakey shows who got the key each year, apart from a card signup of the old
