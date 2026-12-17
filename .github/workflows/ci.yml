@@ -79,6 +79,7 @@ jobs:
     concurrency:
       group: production
       cancel-in-progress: false
+      queue: max # every waiting run is kept, so a pending newest commit is not cancelled by an older one
     # For the build and its test alike: the test checks the build against the way to sign up it was given.
     env:
       NEXT_PUBLIC_SIGNUP: ${{ vars.SIGNUP }}
@@ -99,6 +100,7 @@ jobs:
       # deployed, so an older run that finishes last never puts back what a newer one deployed. If
       # main cannot be read, the step fails: it neither deploys nor skips without saying so.
       - name: Deploy, if this is still main's latest commit
+        shell: bash # with pipefail: a failed ls-remote fails the step instead of leaving latest empty
         run: |
           latest=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
           if [ "$latest" != "$GITHUB_SHA" ]; then
@@ -120,6 +122,7 @@ jobs:
     concurrency:
       group: dev
       cancel-in-progress: false
+      queue: max # every waiting run is kept, so a pending newest commit is not cancelled by an older one
     env:
       NEXT_PUBLIC_SIGNUP: card
       NEXT_PUBLIC_MEMBER_API: https://fff-api.flodaforsfarare.workers.dev
@@ -134,6 +137,7 @@ jobs:
       - run: npm test
       # As in deploy: only main's latest commit.
       - name: Deploy, if this is still main's latest commit
+        shell: bash # with pipefail: a failed ls-remote fails the step instead of leaving latest empty
         run: |
           latest=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
           if [ "$latest" != "$GITHUB_SHA" ]; then
