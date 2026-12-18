@@ -48,6 +48,13 @@ export const CONTACT_EMAIL = "info@flodaforsfarare.se";
  */
 export const JOIN_HREF = "/foreningen/bli-medlem-i-floda-forsfarare/";
 export const FACEBOOK_URL = "https://www.facebook.com/flodaforsfarare";
+/** Where gym sessions are booked, at most an hour and a half each (Erik, 2026-12-17; fff-api's src/club.ts). */
+export const GYM_BOOKING_URL = "https://www.supersaas.se/schedule/FFF_GYM/Bokning_gym";
+/** The clubhouse's page, the gym's included: the menu's "Klubbhus" (Erik, 2026-12-18). */
+export const CLUBHOUSE_HREF = "/klubbhuset/";
+/** Where a fault report is made: the QR code on the clubhouse's walls leads here, so it never moves. */
+export const REPORT_HREF = "/klubbhuset/felanmalan/";
+export const REPORT_URL = `https://www.flodaforsfarare.se${REPORT_HREF}`;
 const CALENDAR_URL =
   "https://calendar.google.com/calendar/embed?src=v9bqtqhs9gvmv1kamfpa6aqp5k9r96hp%40import.calendar.google.com&ctz=Europe%2FStockholm";
 
@@ -69,7 +76,11 @@ export type Block =
   | { readonly kind: "illustration"; readonly picture: Picture }
   | { readonly kind: "join"; readonly text: string; readonly picture: Picture }
   /** The membership form (components/member-form.tsx). */
-  | { readonly kind: "signup" };
+  | { readonly kind: "signup" }
+  /** The clubhouse's form for a fault report, or its noted ones (components/fault-reports.tsx). */
+  | { readonly kind: "faultReports"; readonly part: "list" | "form" }
+  /** A sign to print, with a QR code to `url` (components/page-view.tsx, Sign). */
+  | { readonly kind: "sign"; readonly heading: string; readonly text: string; readonly url: string };
 
 export type Section = {
   readonly title?: string;
@@ -356,6 +367,7 @@ export const pages: readonly Page[] = [
               { text: "Klubbinfo", href: "/foreningen/klubbinfo/" },
               { text: "Hyr kanot och kajak", href: "/foreningen/hyr-kanot-och-kajak/" },
               { text: "Boka boende i klubbhus eller tält", href: "/foreningen/boka-boende-i-klubbhus-eller-talt/" },
+              { text: "Klubbhuset", href: CLUBHOUSE_HREF },
             ],
           },
         ],
@@ -497,7 +509,13 @@ export const pages: readonly Page[] = [
                 "Nyckeln till klubbhuset kommer i appen Parakey. Är du ny i Parakey får du först en inbjudan från Parakey till din e-post.",
               ],
               ["Har du valt gym: koden till gymmets kodlås står i kvittot. Löpande information om gymmet kommer i gymmets Messenger-grupp."],
-              ["Gymmet är öppet varje dag 06.00–22.00. Pass bokas på högst en och en halv timme."],
+              [
+                "Gymmet är öppet varje dag 06.00–22.00. Pass på högst en och en halv timme bokas i ",
+                { text: "gymmets bokningskalender", href: GYM_BOOKING_URL },
+                ". Mer om gymmet finns på ",
+                { text: "sidan om klubbhuset", href: CLUBHOUSE_HREF },
+                ".",
+              ],
               ["Frågor? Mejla ", { text: "info@flodaforsfarare.se", href: "mailto:info@flodaforsfarare.se" }, "."],
             ],
           },
@@ -509,6 +527,71 @@ export const pages: readonly Page[] = [
             ],
           },
         ],
+      },
+    ],
+  },
+  {
+    path: ["klubbhuset"],
+    title: "Klubbhuset",
+    description: "Klubbhuset i Lissfors: gymmet med öppettider och bokning, och felanmälan av det som är trasigt eller behöver ses över.",
+    art: photos.clubhouse,
+    intro: "Klubbhuset i Lissfors är föreningens hem, med sovplatser, kök, dusch, bastu och gym.",
+    sections: [
+      {
+        blocks: [
+          {
+            kind: "links",
+            links: [
+              { text: "Felanmälan", href: REPORT_HREF },
+              { text: "Boka boende i klubbhus eller tält", href: "/foreningen/boka-boende-i-klubbhus-eller-talt/" },
+            ],
+          },
+        ],
+      },
+      {
+        title: "Gymmet",
+        blocks: [
+          {
+            kind: "list",
+            items: [
+              ["Gymmet är öppet varje dag 06.00–22.00."],
+              ["Boka pass på högst en och en halv timme i ", { text: "gymmets bokningskalender", href: GYM_BOOKING_URL }, "."],
+              ["Du kommer in i klubbhuset med mobilen, i appen Parakey, och i gymmet med en kod. Koden står i kvittot när du har valt gym, och löpande information om gymmet kommer i gymmets Messenger-grupp."],
+              ["Barn under 12 år får inte vara i gymmet på egen hand utan måste vara i vuxens sällskap."],
+              ["Gymmet kostar extra och följer inte med medlemskapet. Avgifterna står på sidan ", { text: "Bli medlem", href: JOIN_HREF }, "."],
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    path: ["klubbhuset", "felanmalan"],
+    title: "Felanmälan",
+    description: "Anmäl det som är trasigt eller behöver ses över i klubbhuset, och se vad som redan är anmält.",
+    art: photos.clubhouse,
+    intro: "Något trasigt i klubbhuset, eller som behöver ses över? Skriv en rad och skicka, så tar styrelsen det därifrån.",
+    sections: [
+      {
+        title: "Gör en felanmälan",
+        blocks: [{ kind: "faultReports", part: "form" }],
+      },
+      {
+        title: "Noterade felanmälningar",
+        blocks: [p("Det här är redan anmält. Styrelsen sätter status när något händer."), { kind: "faultReports", part: "list" }],
+      },
+    ],
+  },
+  {
+    // Not in the menu: the board prints it and puts it up in the clubhouse.
+    path: ["klubbhuset", "felanmalan", "skylt"],
+    title: "Skylt för felanmälan",
+    description: "Skylten med QR-koden till felanmälan, att skriva ut och sätta upp i klubbhuset.",
+    art: photos.clubhouse,
+    intro: "Skriv ut sidan och sätt upp den i klubbhuset. Bara skylten kommer med på utskriften.",
+    sections: [
+      {
+        blocks: [{ kind: "sign", heading: "Något trasigt eller som behöver ses över?", text: "Skanna och anmäl", url: REPORT_URL }],
       },
     ],
   },
@@ -777,9 +860,9 @@ export const pages: readonly Page[] = [
   {
     path: ["integritet"],
     title: "Integritetspolicy",
-    description: "Så hanterar Floda Forsfarare personuppgifter om medlemmar och om den som anmäler sig.",
+    description: "Så hanterar Floda Forsfarare personuppgifter om medlemmar, om den som anmäler sig och om den som använder sidan för felanmälan.",
     art: art.world,
-    intro: "Så här hanterar vi dina personuppgifter när du blir medlem.",
+    intro: "Så här hanterar vi dina personuppgifter när du blir medlem eller använder sidan för felanmälan.",
     sections: [
       {
         title: "Vem som ansvarar",
@@ -796,6 +879,10 @@ export const pages: readonly Page[] = [
           p(
             "För varje person i anmälan: namn, personnummer, e-post, mobilnummer, medlemskap, paddlingsgrupper, tävlingslicens och gym. För barn under 18 år även målsmans namn och kontaktuppgift. Till det kommer avgiften och om du har betalat.",
           ),
+          p(
+            "När du gör en felanmälan: vad som behöver åtgärdas, beskrivningen och bilderna, och ditt namn och din e-post om du anger dem.",
+          ),
+          p("När du öppnar sidan för felanmälan medan den tar emot felanmälningar: din IP-adress och tekniska uppgifter om webbläsaren, för robotspärren."),
         ],
       },
       {
@@ -812,7 +899,10 @@ export const pages: readonly Page[] = [
               ],
               ["Bokföra din betalning, som bokföringslagen kräver."],
               [
-                "Hålla tjänsten säker, till exempel begränsa hur många anmälningar som görs från samma IP-adress. Det grundar sig på föreningens berättigade intresse.",
+                "Ta hand om klubbhuset: laga och se över det som anmäls, och kunna fråga dig om din felanmälan. Det grundar sig på föreningens berättigade intresse. Vad som behöver åtgärdas, beskrivningen, när det anmäldes och dess status visas på sidan för felanmälan, så att samma sak inte anmäls flera gånger. Namn, e-post och bilder visas aldrig där.",
+              ],
+              [
+                "Hålla tjänsten säker, till exempel begränsa hur många anmälningar som görs från samma IP-adress, och låta en robotspärr kontrollera att felanmälningar görs av människor. Robotspärren körs i webbläsaren när du öppnar sidan för felanmälan, även om du inte gör någon felanmälan, och behandlar då din IP-adress och tekniska uppgifter om webbläsaren. Det grundar sig på föreningens berättigade intresse. Robotspärrens leverantör använder uppgifterna för kontrollen, och också för att förbättra sin robotspärr, då som egen personuppgiftsansvarig.",
               ],
             ],
           },
@@ -830,7 +920,7 @@ export const pages: readonly Page[] = [
               ["Parakey, som sköter nyckeln till klubbhuset. Parakey får bara e-postadressen till nyckeln."],
               ["Bankerna, när du betalar med Swish eller bankgiro."],
               [
-                "Leverantörer av webbplats, e-post, lagring och loggar, som arbetar för vår räkning. Några av dem är amerikanska bolag, och då skyddas uppgifterna av EU-U.S. Data Privacy Framework eller av EU:s standardavtalsklausuler.",
+                "Leverantörer av webbplats, e-post, lagring och loggar, som arbetar för vår räkning, och leverantören av robotspärren, som också är personuppgiftsansvarig för sin egen förbättring av spärren. Några av dem är amerikanska bolag, och då skyddas uppgifterna av EU-U.S. Data Privacy Framework eller av EU:s standardavtalsklausuler.",
               ],
             ],
           },
@@ -856,6 +946,7 @@ export const pages: readonly Page[] = [
                 "Nyckeln till klubbhuset: gäller säsongen ut, till 31 december. Slutar du, eller betalas inte anmälan, tar vi bort den tidigare.",
               ],
               ["Bekräftelsemejl och tekniska loggar: högst 30 dagar."],
+              ["Namn, e-post och bilder i en felanmälan: högst ett år. Själva felanmälan, utan dem, sparar vi så länge klubbhusets underhåll behöver den."],
               ["I IdrottsArenan gäller idrottsrörelsens egna regler."],
             ],
           },
@@ -875,10 +966,10 @@ export const pages: readonly Page[] = [
       },
       {
         title: "Kakor",
-        blocks: [p("Webbplatsen använder inga kakor och ingen besöksstatistik.")],
+        blocks: [p("Webbplatsen använder inga kakor och ingen besöksstatistik. Robotspärren på sidan för felanmälan kan spara det den behöver för kontrollen i webbläsaren.")],
       },
       {
-        blocks: [p("Senast uppdaterad 2 december 2026.")],
+        blocks: [p("Senast uppdaterad 18 december 2026.")],
       },
     ],
   },
@@ -891,6 +982,7 @@ export const navigation: readonly Link[] = [
   { text: "Klubbinfo", href: "/foreningen/klubbinfo/" },
   { text: "Hyr kanot och kajak", href: "/foreningen/hyr-kanot-och-kajak/" },
   { text: "Boende", href: "/foreningen/boka-boende-i-klubbhus-eller-talt/" },
+  { text: "Klubbhus", href: CLUBHOUSE_HREF },
   { text: "Medlemsbrev", href: "/medlemsbrev/" },
   { text: "Kalender", href: "/kalender-floda-ff/" },
   { text: "Arkiv", href: "/arkiv/" },

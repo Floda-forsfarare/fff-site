@@ -1206,3 +1206,124 @@ main > .chapter:last-child {
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+/* ---------- The clubhouse's fault reports: the form, the noted ones, and the sign ---------- */
+/* Each report a card in the snapshot paper, edged in Falu red while open and in the river's blue
+   once fixed, like the notes beside the membership form. */
+.fault-reports {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.9rem;
+}
+.fault-report {
+  padding: 0.8rem 1rem;
+  background: var(--snapshot);
+  border-left: 3px solid var(--falu);
+}
+.fault-report--fixed {
+  border-left-color: var(--river);
+}
+.fault-report__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.2rem 1rem;
+}
+.fault-report__what {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.fault-report__status {
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--falu);
+}
+.fault-report--fixed .fault-report__status {
+  color: var(--blue);
+}
+/* What the reporter wrote on several lines stays on several lines. */
+.fault-report__description {
+  margin: 0.35rem 0 0;
+  white-space: pre-line;
+}
+.fault-report .hint {
+  margin: 0.35rem 0 0;
+}
+.report-form__fields {
+  display: grid;
+  gap: 0.9rem;
+}
+.report-form textarea.input {
+  resize: vertical;
+}
+/* What only some want to add waits behind one line. */
+.report-form__more > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--blue);
+}
+.report-form__more[open] > summary {
+  margin-bottom: 0.9rem;
+}
+/* The robot check takes room only when Cloudflare needs a click. */
+.report-form__captcha {
+  margin-top: 1rem;
+}
+.report-form__send {
+  margin-top: 1rem;
+  font: inherit;
+  font-weight: 600;
+  border: 0;
+  cursor: pointer;
+}
+.sign {
+  text-align: center;
+  padding: 1.5rem 0;
+}
+.sign__heading {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.sign__text {
+  margin: 0.5rem 0 1.25rem;
+  font-size: 1.5rem;
+}
+.sign__qr {
+  display: block;
+  width: min(100%, 20rem);
+  height: auto;
+  margin: 0 auto;
+}
+.sign__url {
+  margin: 1rem 0 0;
+  font-size: 1.2rem;
+  overflow-wrap: anywhere;
+}
+/* Printed, the sign's page is the sign alone, big enough to read across a room. */
+@media print {
+  body:has(.sign) :is(.site-header, .site-footer, .page-head) {
+    display: none;
+  }
+  .sign {
+    break-inside: avoid;
+    padding: 2cm 0 0;
+    color: #000;
+  }
+  .sign__heading {
+    font-size: 30pt;
+  }
+  .sign__text {
+    font-size: 22pt;
+  }
+  .sign__qr {
+    width: 12cm;
+  }
+  .sign__url {
+    font-size: 16pt;
+  }
+}

@@ -14,6 +14,8 @@ import path from "node:path";
 import nextEnv from "@next/env";
 
 import { signupFrom } from "../lib/member-api.ts";
+import { qrPath } from "../lib/qr.ts";
+import { reportsFromEnv } from "../lib/reports-api.ts";
 
 const APP = path.join(import.meta.dirname, "..", ".next", "server", "app");
 /** What Cloudflare serves: the static export, and the headers file written beside it. */
@@ -41,6 +43,7 @@ const ALLOWED_HOSTS = new Set([
   "www.lansforsakringar.se", // LF Dalarnas; www.dalarnas.se redirects there
   "www.leksandssparbank.se",
   "www.imy.se", // where the privacy page sends a complaint
+  "www.supersaas.se", // the gym's booking calendar
 ]);
 
 /**
@@ -59,6 +62,13 @@ const SIGNUP = signupFrom(
   true,
 );
 if (SIGNUP.mode === "mina-foreningar") ALLOWED_HOSTS.add(new URL(SIGNUP.url).hostname);
+/** How the page for fault reports takes them, read the same way (lib/reports-api.ts, reportsFrom). */
+const REPORTS = reportsFromEnv(process.env);
+const CLUBHOUSE_PAGE = "klubbhuset.html";
+const REPORT_PAGE = "klubbhuset/felanmalan.html";
+const SIGN_PAGE = "klubbhuset/felanmalan/skylt.html";
+/** Where the printed QR codes on the clubhouse's walls lead: written here, so it cannot move unnoticed. */
+const REPORT_URL = "https://www.flodaforsfarare.se/klubbhuset/felanmalan/";
 
 /** Traces of the hack, of WordPress, and of the membership form the wizard replaced. */
 const FORBIDDEN = ["annapurna", "casino", "kasino", "wp-content", "wp-json", "docs.google.com/forms"];
@@ -250,8 +260,18 @@ test("the export has every old URL as a folder page, a 404 page, and the securit
   assert.ok(existsSync(path.join(OUT, "404.html")), "no out/404.html for paths that are not pages");
   const headers = readFileSync(path.join(OUT, "_headers"), "utf8");
   assert.match(headers, /^\/\*\n/, "the headers apply to every path");
-  for (const header of ["X-Frame-Options: DENY", "X-Content-Type-Options: nosniff", "Referrer-Policy: strict-origin-when-cross-origin", "frame-ancestors 'none'", "frame-src 'none'", "object-src 'none'", "connect-src 'self'"]) {
+  for (const header of ["X-Frame-Options: DENY", "X-Content-Type-Options: nosniff", "Referrer-Policy: strict-origin-when-cross-origin", "frame-ancestors 'none'", "object-src 'none'", "connect-src 'self'"]) {
     assert.ok(headers.includes(header), `out/_headers lacks ${header}`);
+  }
+  // A frame only for the report form's robot check, and only while the form takes reports.
+  if (REPORTS.mode === "open") {
+    assert.ok(headers.includes("frame-src https://challenges.cloudflare.com;"), "the robot check's frame is not allowed");
+    assert.match(headers, new RegExp(`connect-src 'self'[^;\n]* ${REPORTS.api.replaceAll(".", "\\.")}(;| |\n)`), "the page for fault reports may not reach the API");
+  } else {
+    assert.ok(headers.includes("frame-src 'none'"), "a frame is allowed with no robot check on the site");
+  }
+  for (const dir of [["klubbhuset"], ["klubbhuset", "felanmalan"], ["klubbhuset", "felanmalan", "skylt"]]) {
+    assert.ok(existsSync(path.join(OUT, ...dir, "index.html")), `/${dir.join("/")}/ is not served`);
   }
   assert.match(headers, /\n\/_next\/static\/\*\n {2}Cache-Control: public, max-age=31536000, immutable\n/, "Next's hashed files are cached for a year");
 });
@@ -274,4 +294,52 @@ test("the gym's new code is set only after the mail queue is emptied", () => {
   const emptied = drift.indexOf("`delete from email_outbox;`", drift.indexOf("5. Delete the `Test` tab"));
   assert.ok(emptied > 0 && recode > emptied, "the recode comes after step 5 empties the mail queue");
   assert.ok(recode > drift.indexOf("3. Put in the live Stripe keys"));
+});
+
+// ---------- The clubhouse, its fault reports and their sign ----------
+
+test("the clubhouse's page says how the gym works, links the booking calendar and the reports, and is in the menu of every page", () => {
+  const clubhouse = pages.find((p) => p.file === CLUBHOUSE_PAGE)?.html ?? "";
+  assert.ok(clubhouse, `no prerendered ${CLUBHOUSE_PAGE}`);
+  for (const fact of ["Gymmet", "06.00–22.00", "en och en halv timme", "Barn under 12 år", 'href="https://www.supersaas.se/schedule/FFF_GYM/Bokning_gym"', 'href="/klubbhuset/felanmalan/"']) {
+    assert.ok(clubhouse.includes(fact), `the clubhouse's page does not have: ${fact}`);
+  }
+  for (const file of Object.values(OLD_URLS)) {
+    const html = pages.find((p) => p.file === file)?.html ?? "";
+    assert.ok(html.includes('href="/klubbhuset/">Klubbhus</a>'), `${file} has no "Klubbhus" in its menu`);
+    assert.ok(!html.includes(">Gym</a>"), `${file} still has "Gym" in its menu`);
+  }
+  assert.ok(!pages.some((p) => p.file === "foreningen/gymmet.html"), "the gym is on the clubhouse's page, not a page of its own");
+  const thanks = pages.find((p) => p.file === "foreningen/bli-medlem-i-floda-forsfarare/klart.html")?.html ?? "";
+  assert.ok(thanks.includes('href="https://www.supersaas.se/schedule/FFF_GYM/Bokning_gym"'), "the thanks page does not link the booking calendar");
+  assert.ok(thanks.includes('href="/klubbhuset/"'), "the thanks page does not link the clubhouse's page");
+});
+
+test("the page for fault reports has the form first, takes reports the way the build was given, and has a way in without script", () => {
+  const page = pages.find((p) => p.file === REPORT_PAGE)?.html ?? "";
+  assert.ok(page, `no prerendered ${REPORT_PAGE}`);
+  const form = page.indexOf("Gör en felanmälan");
+  assert.ok(form > 0 && form < page.indexOf("Noterade felanmälningar"), "the form is not before the list");
+  assert.ok(!page.includes("Kända fel"), "a report is not always a fault (Erik, 2026-12-18)");
+  // The list and the form are drawn in the browser; built, the page holds the notes they show first.
+  if (REPORTS.mode === "closed") {
+    assert.match(page, /<p class="signup__note"[^>]*>Felanmälan på sidan öppnar snart\.(?:(?!<\/p>)[\s\S])*href="mailto:info@flodaforsfarare\.se"/, "closed, the page does not say where to report instead");
+    assert.ok(!page.includes("Hämtar noterade felanmälningar"), "closed, the page fetches a list");
+  } else {
+    assert.ok(page.includes("Hämtar noterade felanmälningar"), "no list on its way");
+    assert.match(page, /<p class="signup__note"[^>]*>Formuläret för felanmälan visas här\.(?:(?!<\/p>)[\s\S])*href="mailto:info@flodaforsfarare\.se"/, "no way to report without script");
+  }
+  // The robot check's script is added by the form in the browser, from Cloudflare, never by the build.
+  for (const { file, html } of pages) assert.ok(!html.includes("challenges.cloudflare.com/turnstile"), `the build put Turnstile's script in ${file}`);
+});
+
+test("the sign's QR code leads to the page for fault reports, with the address written out, and the sign is in no menu", () => {
+  const sign = pages.find((p) => p.file === SIGN_PAGE)?.html ?? "";
+  assert.ok(sign, `no prerendered ${SIGN_PAGE}`);
+  assert.ok(sign.includes(`d="${qrPath(REPORT_URL).d}"`), `the sign's QR code is not one for ${REPORT_URL}`);
+  for (const text of ["Något trasigt eller som behöver ses över?", "Skanna och anmäl", "www.flodaforsfarare.se/klubbhuset/felanmalan<"]) {
+    assert.ok(sign.includes(text), `the sign does not say: ${text}`);
+  }
+  assert.ok(pages.some((p) => p.file === REPORT_PAGE), "the QR code leads to a page that is not there");
+  for (const { file, html } of pages) assert.ok(!html.includes('href="/klubbhuset/felanmalan/skylt/"'), `${file} links to the sign`);
 });
