@@ -3,8 +3,11 @@ import path from "node:path";
 import { Fragment, type CSSProperties } from "react";
 import Image, { getImageProps } from "next/image";
 import NextLink from "next/link";
+import { FaultReportForm, FaultReportList } from "@/components/fault-reports";
 import { MemberForm } from "@/components/member-form";
 import { signupFrom } from "@/lib/member-api";
+import { qrPath } from "@/lib/qr";
+import { reportsFromEnv } from "@/lib/reports-api";
 import {
   CLUB_SLUG,
   JOIN_HREF,
@@ -152,7 +155,51 @@ function BlockView({ block }: { block: Block }) {
       );
     case "signup":
       return <Signup />;
+    case "faultReports":
+      return <FaultReports part={block.part} />;
+    case "sign":
+      return <Sign heading={block.heading} text={block.text} url={block.url} />;
   }
+}
+
+/**
+ * The clubhouse's form for a fault report and its list of noted ones, the way NEXT_PUBLIC_REPORTS
+ * says (lib/reports-api.ts, reportsFrom): closed, with a mail to the club instead; a demo that sends
+ * nothing (previews); or open against fff-api. Checked as the page is built, so a wrong setting
+ * stops the build rather than reach a visitor.
+ */
+function FaultReports({ part }: { part: "list" | "form" }) {
+  const setup = reportsFromEnv(process.env);
+  if (setup.mode === "closed") {
+    return part === "list" ? (
+      <p className="signup__note">Listan visas här när felanmälan på sidan har öppnat.</p>
+    ) : (
+      <p className="signup__note">
+        Felanmälan på sidan öppnar snart. Till dess: mejla <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> vad som behöver åtgärdas.
+      </p>
+    );
+  }
+  return part === "list" ? <FaultReportList setup={setup} /> : <FaultReportForm setup={setup} contactEmail={CONTACT_EMAIL} />;
+}
+
+/**
+ * A sign to print and put up, with a QR code to `url` drawn as the page is built (lib/qr.ts) and the
+ * address written out for a phone that cannot read the code. Printed, the page is the sign alone
+ * (globals.css).
+ */
+function Sign({ heading, text, url }: { heading: string; text: string; url: string }) {
+  const qr = qrPath(url);
+  return (
+    <div className="sign">
+      <p className="sign__heading">{heading}</p>
+      <p className="sign__text">{text}</p>
+      <svg className="sign__qr" viewBox={`0 0 ${qr.size} ${qr.size}`} shapeRendering="crispEdges" role="img" aria-label={`QR-kod till ${url}`}>
+        <rect width={qr.size} height={qr.size} fill="#fff" />
+        <path d={qr.d} fill="#000" />
+      </svg>
+      <p className="sign__url">{url.replace(/^https:\/\//, "").replace(/\/$/, "")}</p>
+    </div>
+  );
 }
 
 /**

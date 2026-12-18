@@ -17,6 +17,7 @@ needs programming. Last checked: 2026-11-24.
 | Code, deploys and previews | GitHub, GitHub Actions | both | Nothing |
 | Clubhouse keys, for every member (the gym inside has a code lock of its own, its code given in the mail of a signup with gym) | Parakey (made by the API once a signup is paid, for the addresses in `PARAKEY_ALLOWED_EMAILS`; removed by hand) | `fff-api` | The club's Parakey plan |
 | Card payment, and Swish once Stripe grants it (the board, 2026-12-05) | Stripe | `fff-api` | Stripe's fee per payment |
+| The clubhouse's fault reports (the page's form and list, "The clubhouse's fault reports" below) | The API above; the board's spreadsheet "Felanmälan"; Cloudflare R2 for the photos (Free: 10 GB); Cloudflare Turnstile for the robot check (Free) | `fff-api`, `fff-site` | Nothing |
 | Newsletters and mass mailings | IdrottsArenan, **never** this service | none | Included in membership of the federation |
 | The domain name | Loopia, as registrar only | none | The yearly domain fee |
 | DNS | Cloudflare, once moved (see the checklist) | none | Nothing |
@@ -57,8 +58,9 @@ Fill in the names in the club's own records, not here: this file is public with 
 ## Where the secrets are
 
 A secret is never written in the code, in this file, in a chat or in an e-mail. Each lives in the
-service that uses it, and a copy in the club's password manager. `GYM_CODE` is the one exception:
-members get it, in the mails of a signup with gym and in the gym's Messenger group.
+service that uses it, and a copy in the club's password manager. `GYM_CODE` and `GYM_BOOKING_URL`
+are the exceptions: members get them in the mails of a signup with gym, and the code in the gym's
+Messenger group too. They are secrets only to keep them out of the public repositories and the site.
 
 | Secret | Used by | Kept in |
 |---|---|---|
@@ -71,10 +73,14 @@ members get it, in the mails of a signup with gym and in the gym's Messenger gro
 | `SEALING_KEY` (card payment; seals the personnummer, unreadable without it) | the API Worker | Worker secret, and the password manager first |
 | `PARAKEY_TOKEN`, `PARAKEY_ALLOWED_EMAILS` (clubhouse keys) | the API Worker | Worker secrets |
 | `GYM_CODE` (the code of the gym's lock: the mails of a signup with gym give it, so it is kept out of the public repositories, not from members) | the API Worker | Worker secret |
+| `GYM_BOOKING_URL` (the gym's booking calendar: for members only, so only the mails of a signup with gym give it, never the site) | the API Worker | Worker secret |
+| `REPORTS_SHEET_ID` (the spreadsheet "Felanmälan"), `TURNSTILE_SECRET` (the report form's robot check) | the API Worker | Worker secrets |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | deploys from CI | GitHub: environment `production` (fff-api), repository secrets (fff-site) |
 
 Plain settings (the site's address, the sender, the spreadsheet's tab) are in each repository's
-`wrangler.jsonc` and need no secrecy.
+`wrangler.jsonc` and need no secrecy. So are the site repository's variables (`SIGNUP`,
+`MEMBER_API`, `REPORTS`, `REPORTS_API`, `TURNSTILE_SITE_KEY`): Turnstile's site key is public by
+design, every visitor's browser is given it.
 
 Setting a Worker secret, from the `fff-api` folder, after signing in with `npx wrangler login`:
 
@@ -236,8 +242,9 @@ The domain registration is never cancelled.
   `wrangler.jsonc`, `PAYMENT` is "card" and `SITE_ORIGIN` is the dev site, and the Worker secret
   `PARAKEY_ALLOWED_EMAILS` is "everyone" (Erik's choice): every paid test signup gets "Medlemmar
   2027", which opens the clubhouse for real, and anyone who finds the address can pay with Stripe's
-  test card, for free, and get it, and with gym the gym's code too once `GYM_CODE` is set. "End the
-  test period" ends the dev site.
+  test card, for free, and get it, and with gym the gym's code too once `GYM_CODE` is set, and the
+  booking calendar once `GYM_BOOKING_URL` is (so that waits for the end). "End the test period" ends
+  the dev site.
 
 **Mail**
 - [ ] Decide where info@ lives. Set it up there, and move old mail if it is to be kept.
@@ -318,7 +325,11 @@ The domain registration is never cancelled.
          `workers.dev`, one left open included, can reach a checkout any more. That ends the dev
          site: remove the `deploy-dev` job from the site's `ci.yml` and `env.dev` from its
          `wrangler.jsonc`, and delete the Worker `flodaforsfarare-site-dev` in Cloudflare (Workers &
-         Pages).
+         Pages). In the same change to `fff-api`, take the dev site out of `REPORTS_ORIGINS`;
+         once it is deployed, set the site's variable `REPORTS_API` to
+         `https://api.flodaforsfarare.se` and take the dev site's hostname off the Turnstile
+         widget. Photo links already in the spreadsheet and in mail keep the API's `workers.dev`
+         address, which works as long as `workers_dev` is on in `fff-api`'s `wrangler.jsonc`.
       2. Delete the Worker secret `PARAKEY_ALLOWED_EMAILS` (`npx wrangler secret delete
          PARAKEY_ALLOWED_EMAILS`, from the `fff-api` folder): without it the API gives no address a
          key, until "Clubhouse keys for everyone" is done. Then remove the keys test signups made on
@@ -347,7 +358,10 @@ The domain registration is never cancelled.
          sent has gone out. Only then give the gym's lock a new code, put it in `GYM_CODE` and the
          password manager, and tell the gym's Messenger group: the code went to anyone who paid on
          the dev site with gym, and mail still waiting is sent with the code in `GYM_CODE` at that
-         moment, so a new code set earlier would reach them in a waiting receipt.
+         moment, so a new code set earlier would reach them in a waiting receipt. Set
+         `GYM_BOOKING_URL` now too. If it was set during the test, the calendar went the same way:
+         see at the booking provider whether it can get a new address and put that in the secret;
+         if it cannot, count the old address as public.
 
       The spreadsheet's version history may still hold the test rows. A real personnummer in the
       `Test` tab, whoever put it there, is a personal data incident for the board to handle, not a
@@ -401,6 +415,9 @@ form and `fff-api` stay as they are, so the club can go back to `manual` or `car
 - Before then, also check the page's text (`SIGNUP_IN_MINA_FORENINGAR` in `content/site.ts`) against
   Mina föreningar: its fees, and add where the gym is bought, how a family signs up, and when
   someone counts as a member. The text says only that signup and payment are there.
+- Before then, also give members who buy gym there the gym's code and booking calendar another way,
+  in the gym's Messenger group for example: `fff-api` sends them no mail, and the clubhouse's page
+  says the mail after a signup with gym has both. Change that page's text with it.
 - The fees on the page are `FEES` in `content/site.ts`, the same as `fff-api`'s `src/club.ts`. When
   the annual meeting changes them, change both, and Mina föreningar's.
 
@@ -483,15 +500,19 @@ the secret they say the code comes in the gym's Messenger group. When the lock g
 it in the secret and the password manager: every mail still waiting gets the new one, while mails
 already sent keep the old. One exception: a mail the API sends again within a day of Resend taking
 it (after a time-out, say) is refused, with an alert; that member already has it, with the old code.
-Keep the secret set: the page after a card payment says the code is in the receipt. During the test
-period the key goes only to the testers' addresses in `PARAKEY_ALLOWED_EMAILS`: on the test key
-"Access key" until 2026-12-11, and since then on the members' key "Medlemmar 2027", which opens the
-clubhouse for real (Erik, to test it with payment by hand). From 2026-12-13, on the dev site with
-card, it goes to every address that signs up and pays with Stripe's test card
-(`PARAKEY_ALLOWED_EMAILS` is "everyone", Erik's choice), so anyone who finds the dev site's address
-can get it. "End the test period" deletes `PARAKEY_ALLOWED_EMAILS` and removes the test keys. For
-every member, once "End the test period" is done (under "Opening the form"; not at the move to
-`www`, while the API still answers `workers.dev` and fills `Test`):
+Keep the secret set: the page after a card payment says the code is in the receipt. The same mails
+give the gym's booking calendar, from the Worker secret `GYM_BOOKING_URL` (`npx wrangler secret put
+GYM_BOOKING_URL`); only members are to have its address (Erik, 2026-12-19), so the site never shows
+it, and without the secret the mails leave it out, while the clubhouse's page says the mail after a
+signup with gym has the link. Set it when the test period ends, not before: until then anyone who
+pays on the dev site with gym would get it. During the test period the key goes only to the testers'
+addresses in `PARAKEY_ALLOWED_EMAILS`: on the test key "Access key" until 2026-12-11, and since then
+on the members' key "Medlemmar 2027", which opens the clubhouse for real (Erik, to test it with
+payment by hand). From 2026-12-13, on the dev site with card, it goes to every address that signs up
+and pays with Stripe's test card (`PARAKEY_ALLOWED_EMAILS` is "everyone", Erik's choice), so anyone
+who finds the dev site's address can get it. "End the test period" deletes `PARAKEY_ALLOWED_EMAILS`
+and removes the test keys. For every member, once "End the test period" is done (under "Opening the
+form"; not at the move to `www`, while the API still answers `workers.dev` and fills `Test`):
 
 - [x] The board makes the key members get in Parakey, one access per season named "Medlemmar
       {season}", so Parakey shows who got the key each year, apart from a card signup of the old
@@ -522,6 +543,92 @@ printf everyone | npx wrangler secret put PARAKEY_ALLOWED_EMAILS
 ```
 
 Until then a member's clubhouse key is made by hand in Parakey.
+
+## The clubhouse's fault reports
+
+The page `/klubbhuset/felanmalan/`, under "Klubbhus" in the menu, takes a report of anything in the
+clubhouse that is broken or needs seeing to: a lamp in the gym, a kitchen drawer, the drying room,
+the gear in the store. Reporting is kept easy on purpose (Erik, 2026-12-18): one line on what needs
+doing is all the form asks for; photos may come with it, and a description, a name and an e-mail
+wait behind "Vill du berätta mer?". Under the form the page lists the reports the board has not
+hidden, under "Noterade felanmälningar". Anyone may report, behind a robot check (Cloudflare
+Turnstile) and the signup form's rate limit. The API keeps a copy of each report in the database,
+mails it to info@, and writes it as a row with the status "Ny" in the board's spreadsheet
+"Felanmälan", tab "Felanmälningar". Photos are kept in Cloudflare R2 and linked from the mail and
+the row; the page never shows them, nor the reporter's name and e-mail (Erik, 2026-12-17). If
+Google does not answer, the row is written by the API's hourly run, and an alert is raised if it is
+still missing after a day. Pull request previews show the page's demo: examples in the list, and a
+form that sends nothing.
+
+For the board, in the spreadsheet:
+
+- Set the status in "Status": Ny, Under åtgärd, Väntar på delar, Väntar på reparation, Åtgärdad or
+  Dold. The page shows the change within a minute.
+- "Dold" takes a report off the page: a duplicate, a joke, a test. Nothing is deleted.
+- "Åtgärdad" takes a report off the page at once, so the list stays short (Erik, 2026-12-19). The
+  day in "Åtgärdad den" is for the board's own records: the page neither shows nor reads it.
+- "Område" is the board's own column, for sorting (köket, gymmet, förrådet, torkrummet): the page
+  neither shows nor reads it.
+- More to know? Ask the reporter if they left an e-mail, or go and look: the form asks for little
+  so that reporting stays easy.
+- Leave the header row as it is, and add no columns before "Åtgärdad den": the page reads the
+  columns by place, and if the header row has changed it shows no list and an alert is raised.
+  Columns after "Åtgärdad den" are fine.
+- Every month: clear "Namn" and "E-post" in rows more than 11 months old, and delete the report
+  mails in info@ that are more than 11 months old. The privacy policy promises at most a year, and
+  a clean-up once a month at the one-year mark would keep some for a month longer (once a year,
+  for nearly two). The API clears its own copy, and R2 deletes the photos, by themselves.
+
+The sign for the clubhouse's walls is the page `/klubbhuset/felanmalan/skylt/`, in no menu: print
+it from a browser, and the printout is the sign alone, a QR code to the page for fault reports with
+its address written out. That address must never move, since every sign put up leads there
+(`test/pages.test.ts` holds it).
+
+Setting it up, once, before `fff-api`'s fault reports are deployed (the bucket must exist first, or
+the deploy fails). From the `fff-api` folder:
+
+```bash
+# wrangler r2 bucket create: the bucket the API's REPORT_PHOTOS binding points at
+# --location weur: asks for western Europe; a hint, honoured only when the bucket is created
+npx wrangler r2 bucket create fff-report-photos --location weur
+
+# lifecycle add: a rule R2 runs by itself; delete-within-a-year is the rule's name
+# --expire-days 360: each photo expires 360 days after it was uploaded (no prefix: every photo).
+# R2 removes an expired photo within about a day, so 360 keeps the privacy policy's year
+npx wrangler r2 bucket lifecycle add fff-report-photos delete-within-a-year --expire-days 360
+```
+
+If the account has no R2 yet, the first command says so (code 10042): switch R2 on in Cloudflare's
+dashboard first, under R2 Object Storage.
+
+Then, in Cloudflare's dashboard under Turnstile, add a widget named `fff-felanmalan`: hostnames
+`www.flodaforsfarare.se` and, during the test period,
+`flodaforsfarare-site-dev.flodaforsfarare.workers.dev`; widget mode Invisible, so nobody is asked
+to click (a report sent before the check is done waits for it). Its secret key goes in the password
+manager as `fff/turnstile-secret` and in the API:
+
+```bash
+# wrangler secret put: store an encrypted secret on the Worker named in wrangler.jsonc
+# The pipe | hands the value from the password manager on stdin, so it is never typed or shown
+pass show fff/turnstile-secret | npx wrangler secret put TURNSTILE_SECRET
+# The spreadsheet's id, from its address; the sheet is shared with the API's service account
+# (GOOGLE_CLIENT_EMAIL) as an editor. Asked for at the prompt
+npx wrangler secret put REPORTS_SHEET_ID
+```
+
+Last, open the form on the site, once the API with the fault reports is deployed:
+
+```bash
+# gh variable set: a repository variable, read by CI each time the site is built
+# -R: the repository; --body: the value
+gh variable set REPORTS -R Floda-forsfarare/fff-site --body open
+gh variable set REPORTS_API -R Floda-forsfarare/fff-site --body https://fff-api.flodaforsfarare.workers.dev
+gh variable set TURNSTILE_SITE_KEY -R Floda-forsfarare/fff-site --body '<site key from the widget>'
+```
+
+Setting them deploys nothing: re-run the deploy jobs of the latest run on `main`, or push a new
+commit. Then send a report from the page on both sites, see it in the list, the spreadsheet and
+info@, and mark it "Dold".
 
 ## Day to day
 

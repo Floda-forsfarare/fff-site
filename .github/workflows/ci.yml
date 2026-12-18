@@ -9,6 +9,10 @@
 #   MINA_FORENINGAR_URL  the club's signup page in Mina föreningar: for mina-foreningar only
 #                     A variable the chosen way does not use, or one it needs and lacks, stops the build.
 #   IMAGE_TRANSFORMS  "on" once Image Transformations are switched on for the zone (unset: photos as they are)
+# And, read by the production build and the dev site's alike (one API takes both sites' reports):
+#   REPORTS           how the page for fault reports takes them: closed (also when unset) or open
+#   REPORTS_API       the API's origin, for open only
+#   TURNSTILE_SITE_KEY  the report form's robot check, for open only (public: every visitor sees it)
 # docs/drift.md has the rest.
 name: CI
 
@@ -37,14 +41,19 @@ jobs:
       - run: npm test
       # Built and tested above closed; again for each other way to sign up, so a pull request tests
       # all four. The addresses are stand-ins: nothing is fetched from them at build.
+      # The page for fault reports rides along: closed above, its demo with manual, open with card.
       - run: npm run build && npm test
         env:
           NEXT_PUBLIC_SIGNUP: manual
           NEXT_PUBLIC_MEMBER_API: https://fff-api.example
+          NEXT_PUBLIC_REPORTS: demo
       - run: npm run build && npm test
         env:
           NEXT_PUBLIC_SIGNUP: card
           NEXT_PUBLIC_MEMBER_API: https://fff-api.example
+          NEXT_PUBLIC_REPORTS: open
+          NEXT_PUBLIC_REPORTS_API: https://fff-api.example
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: 0x4AAAAAAAstandin
       - run: npm run build && npm test
         env:
           NEXT_PUBLIC_SIGNUP: mina-foreningar
@@ -64,7 +73,10 @@ jobs:
           cache: npm
       - run: npm ci
       # Built without SIGNUP: a preview never takes signups, its page says signup opens soon.
+      # The page for fault reports is its demo: examples in the list, a form that sends nothing.
       - run: npm run build
+        env:
+          NEXT_PUBLIC_REPORTS: demo
       - name: Upload a preview version (not deployed; a URL named after the pull request)
         run: npx wrangler versions upload --preview-alias pr-${{ github.event.pull_request.number }}
         env:
@@ -86,6 +98,9 @@ jobs:
       NEXT_PUBLIC_MEMBER_API: ${{ vars.MEMBER_API }}
       NEXT_PUBLIC_MINA_FORENINGAR_URL: ${{ vars.MINA_FORENINGAR_URL }}
       IMAGE_TRANSFORMS: ${{ vars.IMAGE_TRANSFORMS }}
+      NEXT_PUBLIC_REPORTS: ${{ vars.REPORTS }}
+      NEXT_PUBLIC_REPORTS_API: ${{ vars.REPORTS_API }}
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -115,7 +130,8 @@ jobs:
     # The dev site for the test period, only on workers.dev (wrangler.jsonc, env.dev): the same
     # pages with the form open, card payment against the API in its test settings (Stripe's test
     # keys, the spreadsheet's tab Test). The real site's variables are not read here, so its form
-    # stays as they say. Removed when the test period ends (docs/drift.md).
+    # stays as they say; the fault reports' are, since they go to the same API and spreadsheet from
+    # either site. Removed when the test period ends (docs/drift.md).
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: check
     runs-on: ubuntu-latest
@@ -126,6 +142,9 @@ jobs:
     env:
       NEXT_PUBLIC_SIGNUP: card
       NEXT_PUBLIC_MEMBER_API: https://fff-api.flodaforsfarare.workers.dev
+      NEXT_PUBLIC_REPORTS: ${{ vars.REPORTS }}
+      NEXT_PUBLIC_REPORTS_API: ${{ vars.REPORTS_API }}
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

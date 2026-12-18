@@ -237,14 +237,15 @@ export function parseSignupResponse(status: number, json: unknown): SignupResult
 // ---------- The live client ----------
 
 /**
- * The API's origin, from NEXT_PUBLIC_MEMBER_API. Anything but https (or http on localhost) is a
- * build error, and so is a path: the API is served at the root, and a prefix would be dropped.
+ * The API's origin, from NEXT_PUBLIC_MEMBER_API (or the variable named). Anything but https (or
+ * http on localhost) is a build error, and so is a path: the API is served at the root, and a
+ * prefix would be dropped.
  */
-export function apiOrigin(base: string): string {
+export function apiOrigin(base: string, variable = "NEXT_PUBLIC_MEMBER_API"): string {
   const url = new URL(base);
-  if (url.pathname !== "/" || url.search || url.hash) throw new Error(`NEXT_PUBLIC_MEMBER_API must be an origin, without a path: ${base}`);
+  if (url.pathname !== "/" || url.search || url.hash) throw new Error(`${variable} must be an origin, without a path: ${base}`);
   const local = url.protocol === "http:" && (url.hostname === "localhost" || url.hostname === "127.0.0.1");
-  if (url.protocol !== "https:" && !local) throw new Error(`NEXT_PUBLIC_MEMBER_API must be https: ${base}`);
+  if (url.protocol !== "https:" && !local) throw new Error(`${variable} must be https: ${base}`);
   return url.origin;
 }
 
