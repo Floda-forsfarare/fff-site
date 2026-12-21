@@ -6,8 +6,9 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 
+import { reportsFromEnv } from "../lib/reports-api.ts";
 import { securityHeaders } from "../lib/security-headers.ts";
 
-const lines = securityHeaders(process.env["NEXT_PUBLIC_MEMBER_API"]).map(({ key, value }) => `  ${key}: ${value}`);
+const lines = securityHeaders(process.env["NEXT_PUBLIC_MEMBER_API"], reportsFromEnv(process.env)).map(({ key, value }) => `  ${key}: ${value}`);
 const immutable = "/_next/static/*\n  Cache-Control: public, max-age=31536000, immutable\n";
 writeFileSync(path.join(import.meta.dirname, "..", "out", "_headers"), `/*\n${lines.join("\n")}\n${immutable}`);
