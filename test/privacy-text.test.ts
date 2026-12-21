@@ -32,4 +32,5 @@ test("privacy page does not say the robot check data is used only for the check,
 test("privacy page speaks of the clubhouse's fault reports, not the gym's, and of no day found", () => {
   assert.ok(!/gymsidan|felanmälan av gymmet|när det upptäcktes/.test(site));
   assert.ok(site.includes("Ta hand om klubbhuset: laga och se över det som anmäls"));
+  assert.ok(site.includes("Om du inte väljer bort det i formuläret visas vad som behöver åtgärdas"), "what the page lists is the reporter's choice");
 });

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { qrPath } from "../lib/qr.ts";
-import { DEMO_REPORTS, dayInWords, parseReports, parseSendResponse, reportsFrom, reportsFromEnv } from "../lib/reports-api.ts";
+import { DEMO_REPORTS, dayInWords, parseReports, parseSendResponse, reportForm, reportsFrom, reportsFromEnv } from "../lib/reports-api.ts";
 import { securityHeaders } from "../lib/security-headers.ts";
 
 test("the list is read as the API sends it, the board's typing cut to size, and nothing but text", () => {
@@ -18,6 +18,8 @@ test("the list is read as the API sends it, the board's typing cut to size, and 
   assert.deepEqual([reports[1]?.status, reports[1]?.reportedOn], ["Ny", null], "an empty status is a new report; no day is no day");
   assert.equal(reports[2]?.reportedOn, null, "a day that is not one is dropped");
   assert.deepEqual(Object.keys(reports[2] ?? {}).sort(), ["description", "reference", "reportedOn", "status", "what"], "nothing but what the page shows is kept");
+  const typedIn = { reference: "", what: "Spegeln vid entrén", description: "", reportedOn: null, status: "Ny" };
+  assert.deepEqual(parseReports({ reports: [typedIn, typedIn] }), [typedIn, typedIn], "rows the board typed in have no reference and no day");
   assert.equal(parseReports({ reports: Array.from({ length: 250 }, () => ({ reference: "FEL-X", what: "", description: "", reportedOn: null, status: "Ny" })) }).length, 200);
   for (const bad of [null, [], { reports: {} }, { reports: [{ reference: 1 }] }, { reports: [null] }]) {
     assert.throws(() => parseReports(bad), JSON.stringify(bad));
@@ -75,6 +77,12 @@ test("a frame and a connection for the robot check and the API only while the pa
   assert.match(csp(securityHeaders("https://fff-api.example", { mode: "open", api: "https://fff-api.example", siteKey: "0x4AAAAAAA" })), /connect-src 'self' https:\/\/fff-api\.example$/);
   assert.match(csp(securityHeaders("https://member.example", { mode: "open", api: "https://fff-api.example", siteKey: "0x4AAAAAAA" })), /connect-src 'self' https:\/\/member\.example https:\/\/fff-api\.example$/);
   assert.doesNotMatch(open, /script-src/, "no script-src: Next's inline bootstrap would need a nonce");
+});
+
+test("the form sends the reporter's choice in the word the API reads: no keeps the report off the page", () => {
+  const report = { what: " Lampan ", description: "", name: " Nils ", email: "", listed: true };
+  assert.deepEqual(Object.fromEntries(reportForm(report, "token-1")), { what: "Lampan", description: "", name: "Nils", email: "", listed: "yes", "cf-turnstile-response": "token-1" });
+  assert.deepEqual(Object.fromEntries(reportForm({ ...report, listed: false }, null)), { what: "Lampan", description: "", name: "Nils", email: "", listed: "no" });
 });
 
 test("the demo's examples look like what the API sends", () => {
