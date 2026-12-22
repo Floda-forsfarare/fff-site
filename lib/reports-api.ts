@@ -1,7 +1,7 @@
 /**
  * The contract between the clubhouse's page for fault reports and fff-api (fff-api, src/reports.ts):
  *
- *   GET  {origin}/api/reports   the open reports: not fixed, not hidden  -> { reports }
+ *   GET  {origin}/api/reports   the open reports that may be listed       -> { reports }
  *   POST {origin}/api/reports   a report, as multipart form data          -> { reference } or { errors }
  *
  * A report can be something broken, or something that needs seeing to, anywhere in the clubhouse.
@@ -13,12 +13,13 @@ import { apiOrigin } from "./member-api.ts";
 
 /** A report as the page lists it. Never the reporter's name or email, nor the photos. */
 export type FaultReport = {
+  /** Empty for one the board typed into its spreadsheet itself. */
   readonly reference: string;
   readonly what: string;
   readonly description: string;
   /** YYYY-MM-DD, the day it came in, or null for a row the board typed in some other way. */
   readonly reportedOn: string | null;
-  /** The board's: "Ny", "Under åtgärd", "Väntar på delar" or "Väntar på reparation". A fixed report is not listed. */
+  /** The board's: "Ny", "Under åtgärd", "Väntar på delar", "Väntar på reparation" or "Väntar på beslut". A fixed report is not listed. */
   readonly status: string;
 };
 
@@ -35,6 +36,18 @@ export const MAX_PHOTOS = 3;
 export const MAX_WHAT = 120;
 export const MAX_DESCRIPTION = 2000;
 export const MAX_NAME = 100;
+
+/**
+ * The form's fields as fff-api reads them; the photos are added after. `listed` is whether the page
+ * may list the report: the API keeps it off the page for "no" and nothing else.
+ */
+export function reportForm(report: { readonly what: string; readonly description: string; readonly name: string; readonly email: string; readonly listed: boolean }, token: string | null): FormData {
+  const data = new FormData();
+  for (const field of ["what", "description", "name", "email"] as const) data.set(field, report[field].trim());
+  data.set("listed", report.listed ? "yes" : "no");
+  if (token !== null) data.set("cf-turnstile-response", token);
+  return data;
+}
 
 // ---------- Parsing what comes back ----------
 

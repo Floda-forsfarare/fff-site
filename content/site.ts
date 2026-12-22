@@ -899,7 +899,7 @@ export const pages: readonly Page[] = [
               ],
               ["Bokföra din betalning, som bokföringslagen kräver."],
               [
-                "Ta hand om klubbhuset: laga och se över det som anmäls, och kunna fråga dig om din felanmälan. Det grundar sig på föreningens berättigade intresse. Vad som behöver åtgärdas, beskrivningen, när det anmäldes och dess status visas på sidan för felanmälan, så att samma sak inte anmäls flera gånger. Namn, e-post och bilder visas aldrig där.",
+                "Ta hand om klubbhuset: laga och se över det som anmäls, och kunna fråga dig om din felanmälan. Det grundar sig på föreningens berättigade intresse. Om du inte väljer bort det i formuläret visas vad som behöver åtgärdas, beskrivningen, när det anmäldes och dess status på sidan för felanmälan, så att samma sak inte anmäls flera gånger. Namn, e-post och bilder visas aldrig där.",
               ],
               [
                 "Hålla tjänsten säker, till exempel begränsa hur många anmälningar som görs från samma IP-adress, och låta en robotspärr kontrollera att felanmälningar görs av människor. Robotspärren körs i webbläsaren när du öppnar sidan för felanmälan, även om du inte gör någon felanmälan, och behandlar då din IP-adress och tekniska uppgifter om webbläsaren. Det grundar sig på föreningens berättigade intresse. Robotspärrens leverantör använder uppgifterna för kontrollen, och också för att förbättra sin robotspärr, då som egen personuppgiftsansvarig.",
@@ -969,7 +969,7 @@ export const pages: readonly Page[] = [
         blocks: [p("Webbplatsen använder inga kakor och ingen besöksstatistik. Robotspärren på sidan för felanmälan kan spara det den behöver för kontrollen i webbläsaren.")],
       },
       {
-        blocks: [p("Senast uppdaterad 18 december 2026.")],
+        blocks: [p("Senast uppdaterad 21 december 2026.")],
       },
     ],
   },

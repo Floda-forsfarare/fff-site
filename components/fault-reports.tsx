@@ -9,6 +9,7 @@ import {
   dayInWords,
   demoReportsApi,
   httpReportsApi,
+  reportForm,
   type FaultReport,
   type ReportsApi,
   type ReportsSetup,
@@ -262,7 +263,8 @@ async function shrink(file: File): Promise<Blob> {
  * The form: one line on what needs doing is all it asks for (Erik, 2026-12-18: reporting must be
  * easy, from a phone that has just read the QR code in the clubhouse). Photos may come with it; a
  * description, a name and an email wait behind "Vill du berätta mer?", and the board asks for the
- * rest afterwards if it needs to.
+ * rest afterwards if it needs to. The reporter also chooses whether the list shows it: it does unless
+ * they say no, since the list is there to stop the same thing being reported twice.
  */
 export function FaultReportForm({ setup, contactEmail }: { readonly setup: Setup; readonly contactEmail: string }) {
   const api = useMemo(() => apiOf(setup), [setup]);
@@ -272,11 +274,12 @@ export function FaultReportForm({ setup, contactEmail }: { readonly setup: Setup
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [photos, setPhotos] = useState<readonly File[]>([]);
+  const [listed, setListed] = useState(true);
   const [captchaFailed, setCaptchaFailed] = useState(false);
   const [sending, setSending] = useState(false);
   const [errors, setErrors] = useState<readonly string[]>([]);
-  /** The reference of the report just sent: the form gives way to a thank-you. */
-  const [sent, setSent] = useState<string | null>(null);
+  /** The report just sent: the form gives way to a thank-you. */
+  const [sent, setSent] = useState<{ readonly reference: string; readonly listed: boolean } | null>(null);
   const widget = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
   /** The robot check's token, once it has one, and the reports waiting for it. */
@@ -356,8 +359,8 @@ export function FaultReportForm({ setup, contactEmail }: { readonly setup: Setup
       <div ref={sentRef} tabIndex={-1} className="signup__received" role="status">
         <h3>Tack! Anmälan är skickad.</h3>
         <p>
-          Styrelsen har fått den, och sätter status i listan nedan när något händer. Den har referensen{" "}
-          <span className="amount">{sent}</span>.
+          {sent.listed ? "Styrelsen har fått den, och sätter status i listan nedan när något händer." : "Styrelsen har fått den. Den visas inte i listan på sidan."} Den har referensen{" "}
+          <span className="amount">{sent.reference}</span>.
         </p>
         {setup.mode === "demo" && <p className="hint">Testläge: ingenting skickades.</p>}
         <p>
@@ -400,12 +403,7 @@ export function FaultReportForm({ setup, contactEmail }: { readonly setup: Setup
       setSending(false);
       return setErrors([`Robotkontrollen blev inte klar. Försök igen om en stund, eller mejla ${contactEmail}.`]);
     }
-    const data = new FormData();
-    data.set("what", what.trim());
-    data.set("description", description.trim());
-    data.set("name", name.trim());
-    data.set("email", email.trim());
-    if (passed !== null) data.set("cf-turnstile-response", passed);
+    const data = reportForm({ what, description, name, email, listed }, passed);
     for (const [i, file] of photos.entries()) {
       const photo = await shrink(file);
       data.append("photos", photo, photo === file ? file.name : `bild-${i + 1}.jpg`);
@@ -423,7 +421,8 @@ export function FaultReportForm({ setup, contactEmail }: { readonly setup: Setup
     setName("");
     setEmail("");
     setPhotos([]);
-    setSent(result.reference);
+    setListed(true);
+    setSent({ reference: result.reference, listed });
     window.dispatchEvent(new Event(SENT));
   }
 
@@ -436,7 +435,7 @@ export function FaultReportForm({ setup, contactEmail }: { readonly setup: Setup
             <label className="field">
               <span className="field__label">Vad behöver åtgärdas?</span>
               <input className="input" value={what} maxLength={MAX_WHAT} required onChange={(e) => setWhat(e.target.value)} />
-              <span className="hint">Beskriv det som är trasigt eller behöver tittas på. Det syns för alla i listan nedan, så skriv inga namn.</span>
+              <span className="hint">Beskriv det som är trasigt eller behöver tittas på.</span>
             </label>
             <PhotoPicker photos={photos} setPhotos={setPhotos} disabled={sending} />
             <details className="report-form__more">
@@ -445,7 +444,7 @@ export function FaultReportForm({ setup, contactEmail }: { readonly setup: Setup
                 <label className="field">
                   <span className="field__label">Beskrivning</span>
                   <textarea className="input" value={description} maxLength={MAX_DESCRIPTION} rows={4} onChange={(e) => setDescription(e.target.value)} />
-                  <span className="hint">Syns också i listan, så skriv inga namn eller andra personuppgifter här.</span>
+                  <span className="hint">Skriv inga namn eller andra personuppgifter här.</span>
                 </label>
                 <div className="fields">
                   <label className="field">
@@ -460,6 +459,10 @@ export function FaultReportForm({ setup, contactEmail }: { readonly setup: Setup
                 <p className="hint">Namn och e-post ser bara styrelsen, om den behöver fråga dig något. De visas aldrig på sidan.</p>
               </div>
             </details>
+            <label className="check">
+              <input type="checkbox" checked={listed} onChange={(e) => setListed(e.target.checked)} />
+              <span>Visa anmälan i listan på sidan</span>
+            </label>
           </div>
           {siteKey !== null && (
             <>

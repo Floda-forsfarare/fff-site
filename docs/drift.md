@@ -550,20 +550,26 @@ The page `/klubbhuset/felanmalan/`, under "Klubbhus" in the menu, takes a report
 clubhouse that is broken or needs seeing to: a lamp in the gym, a kitchen drawer, the drying room,
 the gear in the store. Reporting is kept easy on purpose (Erik, 2026-12-18): one line on what needs
 doing is all the form asks for; photos may come with it, and a description, a name and an e-mail
-wait behind "Vill du berätta mer?". Under the form the page lists the reports the board has not
-hidden, under "Noterade felanmälningar". Anyone may report, behind a robot check (Cloudflare
-Turnstile) and the signup form's rate limit. The API keeps a copy of each report in the database,
-mails it to info@, and writes it as a row with the status "Ny" in the board's spreadsheet
+wait behind "Vill du berätta mer?". Under the form the page lists the open reports, under "Noterade
+felanmälningar", but not one whose reporter unticked "Visa anmälan i listan på sidan" (Erik,
+2026-12-21): the board gets that one like any other. Anyone may report, behind a robot check
+(Cloudflare Turnstile) and the signup form's rate limit. The API keeps a copy of each report in the
+database, mails it to info@, and writes it as a row with the status "Ny" in the board's spreadsheet
 "Felanmälan", tab "Felanmälningar". Photos are kept in Cloudflare R2 and linked from the mail and
-the row; the page never shows them, nor the reporter's name and e-mail (Erik, 2026-12-17). If
-Google does not answer, the row is written by the API's hourly run, and an alert is raised if it is
-still missing after a day. Pull request previews show the page's demo: examples in the list, and a
-form that sends nothing.
+the row; the page never shows them, nor the reporter's name and e-mail (Erik, 2026-12-17). If Google
+does not answer, the row is written by the API's hourly run, and an alert is raised if it is still
+missing after a day. Pull request previews show the page's demo: examples in the list, and a form
+that sends nothing.
 
 For the board, in the spreadsheet:
 
-- Set the status in "Status": Ny, Under åtgärd, Väntar på delar, Väntar på reparation, Åtgärdad or
-  Dold. The page shows the change within a minute.
+- Set the status in "Status": Ny, Under åtgärd, Väntar på delar, Väntar på reparation, Väntar på
+  beslut, Åtgärdad or Dold. The page shows the change within a minute.
+- The spreadsheet is the one place for all that needs fixing (Erik, 2026-12-21), so type in what was
+  never reported through the form too: "Vad" is all a row needs, and "Referens" stays empty. The
+  page lists it like any other, so write no names in "Vad" or "Beskrivning".
+- "Visas på sidan" is Ja or Nej: the reporter's choice in the form, and yours for any row. "Nej"
+  keeps the row off the page whatever its status. An empty cell counts as "Ja".
 - "Dold" takes a report off the page: a duplicate, a joke, a test. Nothing is deleted.
 - "Åtgärdad" takes a report off the page at once, so the list stays short (Erik, 2026-12-19). The
   day in "Åtgärdad den" is for the board's own records: the page neither shows nor reads it.
@@ -571,9 +577,9 @@ For the board, in the spreadsheet:
   neither shows nor reads it.
 - More to know? Ask the reporter if they left an e-mail, or go and look: the form asks for little
   so that reporting stays easy.
-- Leave the header row as it is, and add no columns before "Åtgärdad den": the page reads the
+- Leave the header row as it is, and add no columns before "Visas på sidan": the page reads the
   columns by place, and if the header row has changed it shows no list and an alert is raised.
-  Columns after "Åtgärdad den" are fine.
+  Columns after "Visas på sidan" are fine.
 - Every month: clear "Namn" and "E-post" in rows more than 11 months old, and delete the report
   mails in info@ that are more than 11 months old. The privacy policy promises at most a year, and
   a clean-up once a month at the one-year mark would keep some for a month longer (once a year,
