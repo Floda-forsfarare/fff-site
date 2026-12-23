@@ -284,7 +284,10 @@ export const FEES: readonly Block[] = [
     ],
   },
   p(
-    "Gymmet kostar extra per person och följer inte med medlemskapet: 800 kr för vuxna och pensionärer och 400 kr för juniorer, för hela året till och med 31 december. Barn under 12 tränar gratis i vuxens sällskap.",
+    "Gymmet kostar extra per person och följer inte med medlemskapet: 800 kr för vuxna och pensionärer och 400 kr för juniorer, ",
+    // That page names no season otherwise. The pilot's year.
+    IN_MINA_FORENINGAR ? "för hela 2027." : "för hela året till och med 31 december.",
+    " Barn under 12 tränar gratis i vuxens sällskap.",
   ),
 ];
 
@@ -864,7 +867,7 @@ export const pages: readonly Page[] = [
       },
     ],
   },
-  // The membership form links here (fff-api, src/club.ts: privacyUrl). The facts behind each
+  // The membership form links here (components/member-form.tsx). The facts behind each
   // statement, and the board's own register, are kept with the club's data protection documents.
   {
     path: ["integritet"],

@@ -118,7 +118,7 @@ test("every old WordPress URL is still a page", () => {
 });
 
 test("the privacy page the membership form links to exists, and every page links to it", () => {
-  // fff-api's src/club.ts gives the form https://www.flodaforsfarare.se/integritet/.
+  // The form links to its own build's /integritet/ (components/member-form.tsx).
   const privacy = pages.find((p) => p.file === "integritet.html");
   assert.ok(privacy, "no prerendered integritet.html: the form's privacy link would be a 404");
   for (const needle of ["882601-1572", "mailto:info@flodaforsfarare.se", "https://www.imy.se/"]) {

@@ -420,6 +420,8 @@ form and `fff-api` stay as they are, so the club can go back to `manual` or `car
   either. Ask, and add it.
 - Members who buy gym there get the gym's code and booking calendar by mail after the signup, as the
   clubhouse's page says. `fff-api` does not send that mail.
+- The gym's text in that mode names 2027 (`FEES`): change it when the season on sale changes, on
+  1 December 2027.
 - Open since 2026-12-23: gym for a pensioner is 800 kr here and 400 kr in Mina föreningar.
 - The fees on the page are `FEES` in `content/site.ts`, the same as `fff-api`'s `src/club.ts`. When
   the annual meeting changes them, change both, and Mina föreningar's.
