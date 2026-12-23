@@ -34,3 +34,9 @@ test("privacy page speaks of the clubhouse's fault reports, not the gym's, and o
   assert.ok(site.includes("Ta hand om klubbhuset: laga och se över det som anmäls"));
   assert.ok(site.includes("Om du inte väljer bort det i formuläret visas vad som behöver åtgärdas"), "what the page lists is the reporter's choice");
 });
+
+test("the membership form links to the privacy page of its own build, not the one the API names", () => {
+  // The API always names www, whose page may describe another way to sign up than this form's.
+  const form = readFileSync(path.join(import.meta.dirname, "..", "components", "member-form.tsx"), "utf8");
+  assert.match(form, /<a href="\/integritet\/"[^>]*>\s*Så hanteras dina personuppgifter/);
+});

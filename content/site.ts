@@ -259,10 +259,18 @@ const annualMeeting2026: Section = {
 };
 
 /**
+ * Whether members sign up in Mina föreningar (NEXT_PUBLIC_SIGNUP, lib/member-api.ts). The fees and
+ * the privacy page then describe that signup; otherwise the club's own form.
+ */
+const IN_MINA_FORENINGAR = process.env.NEXT_PUBLIC_SIGNUP?.trim() === "mina-foreningar";
+/** Mina föreningar's own privacy page for the club, below the signup page's address. */
+const MINA_FORENINGAR_PRIVACY_URL = `${(process.env.NEXT_PUBLIC_MINA_FORENINGAR_URL ?? "").trim().replace(/\/$/, "")}/integritet`;
+
+/**
  * What membership and the gym cost, on the membership page whenever the club's own form is not
  * there to say it (NEXT_PUBLIC_SIGNUP "closed" or "mina-foreningar"). The fees are fff-api's
- * (src/club.ts), which the form shows. Keeping Mina föreningar's prices, and the text below, in
- * step with what it does is by hand (docs/drift.md).
+ * (src/club.ts), which the form shows, but for a pensioner's gym in Mina föreningar. Keeping Mina
+ * föreningar's prices, and the text below, in step with what it does is by hand (docs/drift.md).
  */
 export const FEES: readonly Block[] = [
   { kind: "subheading", text: "Avgifter" },
@@ -271,12 +279,18 @@ export const FEES: readonly Block[] = [
     items: [
       ["Vuxen: 450 kr per år."],
       ["Junior, till och med det år du fyller 19: 300 kr per år."],
-      ["Pensionär, från det år du fyller 65: 300 kr per år."],
+      ["Pensionär: 300 kr per år."],
       ["Familj, hela hushållet: 600 kr per år."],
     ],
   },
   p(
-    "Gymmet kostar extra per person och följer inte med medlemskapet: 800 kr för vuxna och pensionärer och 400 kr för juniorer, för hela året till och med 31 december. Barn under 12 tränar gratis i vuxens sällskap.",
+    "Gymmet kostar extra per person och följer inte med medlemskapet: ",
+    // Mina föreningar takes half price for pensioners, fff-api full price, until the board decides
+    // (docs/drift.md). The page names no season otherwise: 2027 is the pilot's year.
+    IN_MINA_FORENINGAR
+      ? "800 kr för vuxna och 400 kr för juniorer och pensionärer, för hela 2027."
+      : "800 kr för vuxna och pensionärer och 400 kr för juniorer, för hela året till och med 31 december.",
+    " Barn under 12 tränar gratis i vuxens sällskap.",
   ),
 ];
 
@@ -291,8 +305,9 @@ export const SIGNUP_IN_MINA_FORENINGAR: readonly Block[] = [
   {
     kind: "list",
     items: [
-      ["Välj medlemskap i Mina föreningar och fyll i uppgifterna."],
-      ["Betala i Mina föreningar."],
+      ["Välj medlemskap i Mina föreningar och fyll i uppgifterna för alla i hushållet. Kryssa i gym för dem som vill träna."],
+      ["Betala direkt. Kvittot kommer med e-post från Stripe."],
+      ["Nyckeln till klubbhuset kommer i appen Parakey, till e-postadressen du angav."],
       ["Frågor? Mejla ", { text: CONTACT_EMAIL, href: `mailto:${CONTACT_EMAIL}` }, "."],
     ],
   },
@@ -855,7 +870,7 @@ export const pages: readonly Page[] = [
       },
     ],
   },
-  // The membership form links here (fff-api, src/club.ts: privacyUrl). The facts behind each
+  // The membership form links here (components/member-form.tsx). The facts behind each
   // statement, and the board's own register, are kept with the club's data protection documents.
   {
     path: ["integritet"],
@@ -871,13 +886,24 @@ export const pages: readonly Page[] = [
             "Floda Forsfarare (Floda FF Kanot), organisationsnummer 882601-1572, ",
             { text: CONTACT_EMAIL, href: `mailto:${CONTACT_EMAIL}` },
           ),
+          ...(IN_MINA_FORENINGAR
+            ? [
+                p(
+                  "Du blir medlem i Mina föreningar. RB Ferguson AB driver tjänsten åt oss och behandlar dina medlemsuppgifter för vår räkning. För sin statistik över hur tjänsten används ansvarar bolaget självt. Mer finns i ",
+                  { text: "Mina föreningars information om personuppgifter", href: MINA_FORENINGAR_PRIVACY_URL },
+                  ".",
+                ),
+              ]
+            : []),
         ],
       },
       {
         title: "Vad vi samlar in",
         blocks: [
           p(
-            "För varje person i anmälan: namn, personnummer, e-post, mobilnummer, medlemskap, paddlingsgrupper, tävlingslicens och gym. För barn under 18 år även målsmans namn och kontaktuppgift. Till det kommer avgiften och om du har betalat.",
+            IN_MINA_FORENINGAR
+              ? "För varje person i anmälan: namn, personnummer, födelseår, medlemskap och gym, och paddlingsgrupp och tävlingslicens om du väljer dem. Till det kommer e-post och, för den som är under 18 år, målsmans namn och kontaktuppgift. Av betalningen sparas belopp och datum. Kortuppgifterna hanteras av Stripe och sparas aldrig hos oss."
+              : "För varje person i anmälan: namn, personnummer, e-post, mobilnummer, medlemskap, paddlingsgrupper, tävlingslicens och gym. För barn under 18 år även målsmans namn och kontaktuppgift. Till det kommer avgiften och om du har betalat.",
           ),
           p(
             "När du gör en felanmälan: vad som behöver åtgärdas, beskrivningen och bilderna, och ditt namn och din e-post om du anger dem.",
@@ -892,10 +918,14 @@ export const pages: readonly Page[] = [
             kind: "list",
             items: [
               [
-                "Sköta ditt medlemskap: registrera dig, ta betalt, skicka en bekräftelse och ge dig en nyckel till klubbhuset. Det är en del av medlemskapet, som är ett avtal mellan dig och föreningen.",
+                IN_MINA_FORENINGAR
+                  ? "Sköta ditt medlemskap: registrera dig, ta betalt, skicka bekräftelse, kvitto och påminnelse om förnyelse, och ge dig en nyckel till klubbhuset. Det är en del av medlemskapet, som är ett avtal mellan dig och föreningen."
+                  : "Sköta ditt medlemskap: registrera dig, ta betalt, skicka en bekräftelse och ge dig en nyckel till klubbhuset. Det är en del av medlemskapet, som är ett avtal mellan dig och föreningen.",
               ],
               [
-                "Registrera dig i IdrottsArenan, idrottsrörelsens medlemssystem, där personnumret behövs. Även det är en del av medlemskapet. Vi använder det också för att räkna ut din ålder, som avgör avgiften och om en målsman behövs, och för att hitta dubbletter.",
+                IN_MINA_FORENINGAR
+                  ? "Registrera dig i IdrottsArenan, idrottsrörelsens medlemssystem, där personnumret behövs. Även det är en del av medlemskapet. Födelseåret räknas fram ur personnumret och används för att räkna ut avgiften. Personnumret sparas krypterat, och bara föreningens administratörer kan se det."
+                  : "Registrera dig i IdrottsArenan, idrottsrörelsens medlemssystem, där personnumret behövs. Även det är en del av medlemskapet. Vi använder det också för att räkna ut din ålder, som avgör avgiften och om en målsman behövs, och för att hitta dubbletter.",
               ],
               ["Bokföra din betalning, som bokföringslagen kräver."],
               [
@@ -917,8 +947,13 @@ export const pages: readonly Page[] = [
             items: [
               ["Styrelsen."],
               ["Riksidrottsförbundet och Svenska Kanotförbundet, via IdrottsArenan."],
+              ...(IN_MINA_FORENINGAR
+                ? [
+                    ["RB Ferguson AB, som driver Mina föreningar åt oss. Uppgifterna lagras i en databas inom EU. Tjänsterna för inloggning, drift och e-post kan behandla dem även utanför EU, med de skydd som dataskyddsförordningen kräver."],
+                    ["Stripe, som sköter betalningen och skickar kvittot till din e-postadress."],
+                  ]
+                : [["Bankerna, när du betalar med Swish eller bankgiro."]]),
               ["Parakey, som sköter nyckeln till klubbhuset. Parakey får bara e-postadressen till nyckeln."],
-              ["Bankerna, när du betalar med Swish eller bankgiro."],
               [
                 "Leverantörer av webbplats, e-post, lagring och loggar, som arbetar för vår räkning, och leverantören av robotspärren, som också är personuppgiftsansvarig för sin egen förbättring av spärren. Några av dem är amerikanska bolag, och då skyddas uppgifterna av EU-U.S. Data Privacy Framework eller av EU:s standardavtalsklausuler.",
               ],
@@ -937,15 +972,16 @@ export const pages: readonly Page[] = [
           {
             kind: "list",
             items: [
-              ["Medlemsuppgifter: under medlemskapet och ett år efter."],
-              ["Anmälningar som inte betalas: högst tre månader."],
+              ...(IN_MINA_FORENINGAR
+                ? [["Medlemsuppgifter: så länge du är medlem. Personnumret raderas automatiskt när du inte har varit medlem på ett helt kalenderår."]]
+                : [["Medlemsuppgifter: under medlemskapet och ett år efter."], ["Anmälningar som inte betalas: högst tre månader."]]),
               [
                 "Betalningar: sju år efter utgången av det kalenderår då räkenskapsåret avslutades, som bokföringslagen kräver.",
               ],
               [
                 "Nyckeln till klubbhuset: gäller säsongen ut, till 31 december. Slutar du, eller betalas inte anmälan, tar vi bort den tidigare.",
               ],
-              ["Bekräftelsemejl och tekniska loggar: högst 30 dagar."],
+              [IN_MINA_FORENINGAR ? "Tekniska loggar för webbplatsen och felanmälan: högst 30 dagar." : "Bekräftelsemejl och tekniska loggar: högst 30 dagar."],
               ["Namn, e-post och bilder i en felanmälan: högst ett år. Själva felanmälan, utan dem, sparar vi så länge klubbhusets underhåll behöver den."],
               ["I IdrottsArenan gäller idrottsrörelsens egna regler."],
             ],
@@ -969,7 +1005,7 @@ export const pages: readonly Page[] = [
         blocks: [p("Webbplatsen använder inga kakor och ingen besöksstatistik. Robotspärren på sidan för felanmälan kan spara det den behöver för kontrollen i webbläsaren.")],
       },
       {
-        blocks: [p("Senast uppdaterad 21 december 2026.")],
+        blocks: [p("Senast uppdaterad 23 december 2026.")],
       },
     ],
   },

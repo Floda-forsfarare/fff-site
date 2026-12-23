@@ -118,7 +118,7 @@ test("every old WordPress URL is still a page", () => {
 });
 
 test("the privacy page the membership form links to exists, and every page links to it", () => {
-  // fff-api's src/club.ts gives the form https://www.flodaforsfarare.se/integritet/.
+  // The form links to its own build's /integritet/ (components/member-form.tsx).
   const privacy = pages.find((p) => p.file === "integritet.html");
   assert.ok(privacy, "no prerendered integritet.html: the form's privacy link would be a 404");
   for (const needle of ["882601-1572", "mailto:info@flodaforsfarare.se", "https://www.imy.se/"]) {
@@ -189,6 +189,7 @@ test("the membership page shows the way to sign up the build was given, and no o
     case "mina-foreningar":
       assert.deepEqual(buttons, [SIGNUP.url], "no button to the address the build was given");
       for (const fee of fees) assert.ok(html.includes(fee), `the membership page does not say ${fee}`);
+      assert.ok(html.includes("400 kr för juniorer och pensionärer, för hela 2027."), "not Mina föreningar's gym price for pensioners");
       assert.ok(!html.includes("signup__note"), "a note beside the way to Mina föreningar");
       break;
     case "manual":
@@ -198,6 +199,18 @@ test("the membership page shows the way to sign up the build was given, and no o
       assert.doesNotMatch(html, opensSoon, "the form's page says signup opens soon");
       assert.deepEqual(buttons, [], "a button to Mina föreningar beside the club's own form");
       break;
+  }
+});
+
+test("the privacy page describes the way to sign up the build was given, and no other", () => {
+  const html = pages.find((p) => p.file === "integritet.html")?.html ?? "";
+  const inMina = ["RB Ferguson AB", "Stripe, som sköter betalningen", "Personnumret raderas automatiskt"];
+  const ownForm = ["Bankerna, när du betalar", "högst tre månader", "för att hitta dubbletter"];
+  const [said, unsaid] = SIGNUP.mode === "mina-foreningar" ? [inMina, ownForm] : [ownForm, inMina];
+  for (const text of said) assert.ok(html.includes(text), `does not say "${text}"`);
+  for (const text of unsaid) assert.ok(!html.includes(text), `says "${text}"`);
+  if (SIGNUP.mode === "mina-foreningar") {
+    assert.ok(html.includes(`href="${SIGNUP.url.replace(/\/$/, "")}/integritet"`), "no link to Mina föreningar's own privacy page");
   }
 });
 
