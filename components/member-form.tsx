@@ -510,7 +510,7 @@ export function MemberForm({ apiBase, payment, slug, contactEmail }: Props) {
                 </Check>
                 <p className="hint">
                   Uppgifterna används bara för att sköta ditt medlemskap.{" "}
-                  <a href={offer.privacyUrl} target="_blank" rel="noopener noreferrer">
+                  <a href="/integritet/" target="_blank" rel="noopener noreferrer">
                     Så hanteras dina personuppgifter
                   </a>
                 </p>
