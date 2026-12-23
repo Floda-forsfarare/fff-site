@@ -201,6 +201,18 @@ test("the membership page shows the way to sign up the build was given, and no o
   }
 });
 
+test("the privacy page describes the way to sign up the build was given, and no other", () => {
+  const html = pages.find((p) => p.file === "integritet.html")?.html ?? "";
+  const inMina = ["RB Ferguson AB", "Stripe, som sköter betalningen", "Personnumret raderas automatiskt"];
+  const ownForm = ["Bankerna, när du betalar", "högst tre månader", "för att hitta dubbletter"];
+  const [said, unsaid] = SIGNUP.mode === "mina-foreningar" ? [inMina, ownForm] : [ownForm, inMina];
+  for (const text of said) assert.ok(html.includes(text), `does not say "${text}"`);
+  for (const text of unsaid) assert.ok(!html.includes(text), `says "${text}"`);
+  if (SIGNUP.mode === "mina-foreningar") {
+    assert.ok(html.includes(`href="${SIGNUP.url.replace(/\/$/, "")}/integritet"`), "no link to Mina föreningar's own privacy page");
+  }
+});
+
 for (const { file, html } of pages) {
   test(`${file}: no frames, objects, forms or foreign scripts`, () => {
     // Only the club's own form is one: closed, or in Mina föreningar, the membership page has none.

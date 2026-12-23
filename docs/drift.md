@@ -410,14 +410,17 @@ The site repository's variable `SIGNUP` chooses the membership page's "Anmälan"
 For a year from 2027 the club tries Mina föreningar: members sign up and pay there. The club's own
 form and `fff-api` stay as they are, so the club can go back to `manual` or `card`.
 
-- Before `SIGNUP` is set to `mina-foreningar`, `/integritet/` must describe signup in Mina
-  föreningar. It still describes the club's own form.
-- Before then, also check the page's text (`SIGNUP_IN_MINA_FORENINGAR` in `content/site.ts`) against
-  Mina föreningar: its fees, and add where the gym is bought, how a family signs up, and when
-  someone counts as a member. The text says only that signup and payment are there.
-- Before then, also give members who buy gym there the gym's code and booking calendar another way,
-  in the gym's Messenger group for example: `fff-api` sends them no mail, and the clubhouse's page
-  says the mail after a signup with gym has both. Change that page's text with it.
+- To switch www to it, set `SIGNUP` to `mina-foreningar` and `MINA_FORENINGAR_URL` to
+  `https://minaforeningar.se/g/floda-forsfarare`, then re-run the deploy job. The dev site keeps the
+  club's own form.
+- `/integritet/` follows `SIGNUP`: with `mina-foreningar` it describes signup there, otherwise the
+  club's own form. What it says follows Mina föreningar's own page, `/integritet` below the signup
+  address. When that changes, change `content/site.ts`.
+- Mina föreningar does not say how long it keeps a signup never paid, so the privacy page does not
+  either. Ask, and add it.
+- Members who buy gym there get the gym's code and booking calendar by mail after the signup, as the
+  clubhouse's page says. `fff-api` does not send that mail.
+- Open since 2026-12-23: gym for a pensioner is 800 kr here and 400 kr in Mina föreningar.
 - The fees on the page are `FEES` in `content/site.ts`, the same as `fff-api`'s `src/club.ts`. When
   the annual meeting changes them, change both, and Mina föreningar's.
 
