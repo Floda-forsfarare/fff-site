@@ -422,6 +422,9 @@ form and `fff-api` stay as they are, so the club can go back to `manual` or `car
   clubhouse's page says. `fff-api` does not send that mail.
 - The gym's text in that mode names 2027 (`FEES`): change it when the season on sale changes, on
   1 December 2027.
+- Every member gets a key to the clubhouse, gym or not, and the site says so. Mina föreningar's own
+  pages speak only of a key for those who buy gym (2026-12-23). Ask its operator
+  whether the others get one; if not, someone has to give them theirs by hand in Parakey.
 - Gym for a pensioner: 400 kr in Mina föreningar, and on the page while signup is there, but 800 kr
   in `fff-api` and with every other `SIGNUP`. The board takes it up at its next meeting (noted
   2026-12-23). When it has decided, make all three the same.

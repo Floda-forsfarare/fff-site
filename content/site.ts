@@ -307,7 +307,7 @@ export const SIGNUP_IN_MINA_FORENINGAR: readonly Block[] = [
     items: [
       ["Välj medlemskap i Mina föreningar och fyll i uppgifterna för alla i hushållet. Kryssa i gym för dem som vill träna."],
       ["Betala direkt. Kvittot kommer med e-post från Stripe."],
-      ["Har du valt gym kommer nyckeln i appen Parakey, till e-postadressen du angav."],
+      ["Nyckeln till klubbhuset kommer i appen Parakey, till e-postadressen du angav."],
       ["Frågor? Mejla ", { text: CONTACT_EMAIL, href: `mailto:${CONTACT_EMAIL}` }, "."],
     ],
   },
@@ -919,7 +919,7 @@ export const pages: readonly Page[] = [
             items: [
               [
                 IN_MINA_FORENINGAR
-                  ? "Sköta ditt medlemskap: registrera dig, ta betalt, skicka bekräftelse, kvitto och påminnelse om förnyelse, och ge dig en nyckel om du har valt gym. Det är en del av medlemskapet, som är ett avtal mellan dig och föreningen."
+                  ? "Sköta ditt medlemskap: registrera dig, ta betalt, skicka bekräftelse, kvitto och påminnelse om förnyelse, och ge dig en nyckel till klubbhuset. Det är en del av medlemskapet, som är ett avtal mellan dig och föreningen."
                   : "Sköta ditt medlemskap: registrera dig, ta betalt, skicka en bekräftelse och ge dig en nyckel till klubbhuset. Det är en del av medlemskapet, som är ett avtal mellan dig och föreningen.",
               ],
               [
@@ -951,12 +951,9 @@ export const pages: readonly Page[] = [
                 ? [
                     ["RB Ferguson AB, som driver Mina föreningar åt oss. Uppgifterna lagras i en databas inom EU. Tjänsterna för inloggning, drift och e-post kan behandla dem även utanför EU, med de skydd som dataskyddsförordningen kräver."],
                     ["Stripe, som sköter betalningen och skickar kvittot till din e-postadress."],
-                    ["Parakey, som sköter nyckeln om du har valt gym. Parakey får bara e-postadressen till nyckeln."],
                   ]
-                : [
-                    ["Parakey, som sköter nyckeln till klubbhuset. Parakey får bara e-postadressen till nyckeln."],
-                    ["Bankerna, när du betalar med Swish eller bankgiro."],
-                  ]),
+                : [["Bankerna, när du betalar med Swish eller bankgiro."]]),
+              ["Parakey, som sköter nyckeln till klubbhuset. Parakey får bara e-postadressen till nyckeln."],
               [
                 "Leverantörer av webbplats, e-post, lagring och loggar, som arbetar för vår räkning, och leverantören av robotspärren, som också är personuppgiftsansvarig för sin egen förbättring av spärren. Några av dem är amerikanska bolag, och då skyddas uppgifterna av EU-U.S. Data Privacy Framework eller av EU:s standardavtalsklausuler.",
               ],
