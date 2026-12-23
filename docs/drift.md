@@ -394,7 +394,7 @@ The site repository's variable `SIGNUP` chooses the membership page's "Anmälan"
 | `closed`, or unset | "Anmälan inför 2027 öppnar snart" (the season on sale when the site was built: a deploy after 1 December moves it on), and the fees | nothing |
 | `manual` | the club's form; the member pays afterwards by Swish or bankgiro | `MEMBER_API` |
 | `card` | the club's form; the member pays by card in Stripe's checkout | `MEMBER_API` |
-| `mina-foreningar` | the fees, the steps and the button "Bli medlem via Mina föreningar" | `MINA_FORENINGAR_URL` |
+| `mina-foreningar` | the fees, the steps and the button "Bli medlem", which leads there | `MINA_FORENINGAR_URL` |
 
 - An unknown value, a variable the way needs and lacks, or one it does not use stops the build, and
   the site that is up stays as it was. To switch, set and delete the variables the table says, then

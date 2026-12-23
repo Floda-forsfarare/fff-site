@@ -240,7 +240,7 @@ function Signup() {
           ))}
           <p>
             <a className="button signup__elsewhere" href={signup.url}>
-              Bli medlem via Mina föreningar
+              Bli medlem
             </a>
           </p>
         </div>

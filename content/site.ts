@@ -279,7 +279,7 @@ export const FEES: readonly Block[] = [
     items: [
       ["Vuxen: 450 kr per år."],
       ["Junior, till och med det år du fyller 19: 300 kr per år."],
-      [IN_MINA_FORENINGAR ? "Pensionär, för dig som är ålderspensionär: 300 kr per år." : "Pensionär, från det år du fyller 65: 300 kr per år."],
+      ["Pensionär: 300 kr per år."],
       ["Familj, hela hushållet: 600 kr per år."],
     ],
   },
