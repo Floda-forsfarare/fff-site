@@ -269,8 +269,8 @@ const MINA_FORENINGAR_PRIVACY_URL = `${(process.env.NEXT_PUBLIC_MINA_FORENINGAR_
 /**
  * What membership and the gym cost, on the membership page whenever the club's own form is not
  * there to say it (NEXT_PUBLIC_SIGNUP "closed" or "mina-foreningar"). The fees are fff-api's
- * (src/club.ts), which the form shows. Keeping Mina föreningar's prices, and the text below, in
- * step with what it does is by hand (docs/drift.md).
+ * (src/club.ts), which the form shows, but for a pensioner's gym in Mina föreningar. Keeping Mina
+ * föreningar's prices, and the text below, in step with what it does is by hand (docs/drift.md).
  */
 export const FEES: readonly Block[] = [
   { kind: "subheading", text: "Avgifter" },
@@ -284,9 +284,12 @@ export const FEES: readonly Block[] = [
     ],
   },
   p(
-    "Gymmet kostar extra per person och följer inte med medlemskapet: 800 kr för vuxna och pensionärer och 400 kr för juniorer, ",
-    // That page names no season otherwise. The pilot's year.
-    IN_MINA_FORENINGAR ? "för hela 2027." : "för hela året till och med 31 december.",
+    "Gymmet kostar extra per person och följer inte med medlemskapet: ",
+    // Mina föreningar takes half price for pensioners, fff-api full price, until the board decides
+    // (docs/drift.md). The page names no season otherwise: 2027 is the pilot's year.
+    IN_MINA_FORENINGAR
+      ? "800 kr för vuxna och 400 kr för juniorer och pensionärer, för hela 2027."
+      : "800 kr för vuxna och pensionärer och 400 kr för juniorer, för hela året till och med 31 december.",
     " Barn under 12 tränar gratis i vuxens sällskap.",
   ),
 ];

@@ -189,6 +189,7 @@ test("the membership page shows the way to sign up the build was given, and no o
     case "mina-foreningar":
       assert.deepEqual(buttons, [SIGNUP.url], "no button to the address the build was given");
       for (const fee of fees) assert.ok(html.includes(fee), `the membership page does not say ${fee}`);
+      assert.ok(html.includes("400 kr för juniorer och pensionärer, för hela 2027."), "not Mina föreningar's gym price for pensioners");
       assert.ok(!html.includes("signup__note"), "a note beside the way to Mina föreningar");
       break;
     case "manual":
