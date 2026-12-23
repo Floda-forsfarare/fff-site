@@ -898,7 +898,8 @@ a:hover {
   padding: 0.55rem 1.1rem;
   background: transparent;
   border: 2px solid transparent;
-  border-image: var(--frame) 16 / 16px round;
+  /* The short sides hold no whole tile: left open between the corners, not squeezed into dots. */
+  border-image: var(--frame) 16 / 16px round space;
   border-radius: 999px;
 }
 .text-button:hover,
@@ -1408,6 +1409,16 @@ main > .chapter:last-child {
   margin: 1rem 0 0;
   font-size: 1.2rem;
   overflow-wrap: anywhere;
+}
+/* The painted rules are backgrounds, which browsers leave out on paper unless told to keep them. */
+@media print {
+  .receipt li,
+  .chapter + .chapter,
+  .documents li,
+  .facts div {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }
 /* Printed, the sign's page is the sign alone, big enough to read across a room. */
 @media print {
