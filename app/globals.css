@@ -217,7 +217,7 @@ a:hover {
 .nav__column a {
   display: block;
   padding: 0.65rem 0;
-  border-bottom: 1px dashed var(--mist);
+  background: var(--rule) 0 100% / auto 6px round no-repeat;
   font-size: 1.15rem;
 }
 
@@ -311,7 +311,7 @@ a:hover {
 .voyage__path {
   fill: none;
   stroke-linecap: round;
-  stroke-dasharray: 22 17;
+  stroke-dasharray: 24 16 18 19 27 15 20 17;
 }
 .voyage__shadow {
   stroke: rgba(31, 51, 71, 0.32);
@@ -329,6 +329,11 @@ a:hover {
   transform-origin: center;
   opacity: 0;
   animation: arrive 0.5s ease-out forwards;
+}
+.voyage__pigment {
+  fill: #7d2519;
+  fill-opacity: 0.4;
+  stroke: none;
 }
 
 /* Waypoints are paper tags tied to the route, like labels in a field journal. */
@@ -434,14 +439,14 @@ a:hover {
   }
   .voyage__route--narrow .voyage__shadow {
     stroke-width: 22;
-    stroke-dasharray: 46 36;
+    stroke-dasharray: 50 34 38 40 56 32 42 36;
   }
   .voyage__route--narrow .voyage__path {
     stroke-width: 12;
-    stroke-dasharray: 46 36;
+    stroke-dasharray: 50 34 38 40 56 32 42 36;
   }
   .voyage__route--narrow .voyage__ring {
-    stroke-width: 12;
+    stroke-width: 7;
   }
   /* The river runs up the picture, so tags hang beside their ring instead of above it. */
   .voyage__tags--narrow li {
@@ -487,35 +492,60 @@ a:hover {
   padding: 2.5rem var(--gutter) 3rem calc(var(--gutter) + 2.75rem);
   list-style: none;
 }
-.stages::before,
-.waypoints::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 2rem;
-  width: 3px;
-  background: repeating-linear-gradient(to bottom, var(--river) 0 14px, transparent 14px 26px);
-}
-.stages::before {
-  left: calc(var(--gutter) + 0.75rem);
-}
 .stage {
   position: relative;
   padding: 1.5rem 0 2rem;
+  --stop-x: -1.92rem;
+  --stop-y: 2.72rem;
+  --stop-size: 2.2rem;
 }
-.stage::before,
-.waypoints li::before {
+
+/* The route's marks (watercolor.css), shared by the stages, the link lists and the signup: a dab of
+   Falu red at each stop, and brush strokes from it down to the next. The strokes belong to the stop
+   and are fitted to its height in whole tiles, so none is cut off. */
+:is(.stage, .waypoints li, .signup__part) {
+  --dot: var(--dot-1);
+  --strokes: var(--strokes-long-1);
+}
+:is(.stage, .waypoints li, .signup__part):nth-child(4n + 2) {
+  --dot: var(--dot-2);
+}
+:is(.stage, .waypoints li, .signup__part):nth-child(4n + 3) {
+  --dot: var(--dot-3);
+}
+:is(.stage, .waypoints li, .signup__part):nth-child(4n) {
+  --dot: var(--dot-4);
+}
+:is(.stage, .signup__part):nth-child(3n + 2) {
+  --strokes: var(--strokes-long-2);
+}
+:is(.stage, .signup__part):nth-child(3n) {
+  --strokes: var(--strokes-long-3);
+}
+:is(.stage, .waypoints li, .signup__part)::before {
   content: "";
   position: absolute;
-  border-radius: 50%;
-  background: var(--falu);
-  box-shadow: 0 0 0 4px var(--paper), 0 0 0 5px rgba(31, 51, 71, 0.25);
+  left: calc(var(--stop-x) - var(--stop-size) / 2);
+  top: calc(var(--stop-y) - var(--stop-size) / 2);
+  width: var(--stop-size);
+  height: var(--stop-size);
+  background: var(--dot) center / 100% no-repeat;
 }
-.stage::before {
-  left: calc(-2.75rem + 0.25rem);
-  top: 2.15rem;
-  width: 1.15rem;
-  height: 1.15rem;
+:is(.stage, .waypoints li, .signup__part)::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--stop-x) - 8px);
+  top: calc(var(--stop-y) + var(--stop-size) / 2);
+  bottom: calc(var(--stop-size) / 2 - var(--stop-y));
+  width: 16px;
+  background: var(--strokes) 0 0 / 16px 120px no-repeat round;
+}
+/* After the last stop the route only runs to the end of its text. */
+:is(.stage, .signup__part):last-child::after {
+  bottom: 1rem;
+}
+.waypoints li:last-child::after {
+  content: none;
 }
 
 /* ---------- Night: the join band ---------- */
@@ -573,7 +603,7 @@ a:hover {
 }
 
 /* ---------- Signup: the way to membership, drawn as the route ---------- */
-/* Each part of the form is a stop on the same dashed river line the site uses everywhere. A stop
+/* Each part of the form is a stop on the same painted river line the site uses everywhere. A stop
    fills in Falu red once its part is complete; the next part only appears after that. */
 /* Sent to the form (#anmalan), the page stops with the "Anmälan" heading above it in view: the
    heading's height (h2 size times its line height 1.12 and bottom margin 0.45em) plus some air. */
@@ -599,33 +629,15 @@ a:hover {
   margin: 1rem 0 0;
   padding: 0 0 0 2.6rem;
 }
-.signup__route::before {
-  content: "";
-  position: absolute;
-  left: 0.7rem;
-  top: 1.2rem;
-  bottom: 2rem;
-  width: 3px;
-  background: repeating-linear-gradient(to bottom, var(--river) 0 14px, transparent 14px 26px);
-}
 .signup__part {
   position: relative;
   padding: 0 0 2.25rem;
+  --stop-x: -1.78rem;
+  --stop-y: 1.02rem;
+  --stop-size: 1.85rem;
 }
-.signup__part::before {
-  content: "";
-  position: absolute;
-  left: -2.25rem;
-  top: 0.55rem;
-  width: 0.95rem;
-  height: 0.95rem;
-  border-radius: 50%;
-  background: var(--paper);
-  box-shadow: inset 0 0 0 3px var(--falu), 0 0 0 4px var(--paper);
-}
-.signup__part[data-done]::before {
-  background: var(--falu);
-  box-shadow: 0 0 0 4px var(--paper), 0 0 0 5px rgba(31, 51, 71, 0.25);
+.signup__part:not([data-done])::before {
+  background-image: var(--dot-open);
 }
 /* Motion in the form answers the visitor: what they just caused opens, a finished stop fills in
    and settles, a new total ticks. Nothing moves on its own. */
@@ -640,9 +652,6 @@ a:hover {
   .signup__received,
   .signup__errors:not([hidden]) {
     animation: part-opens 0.35s ease-out;
-  }
-  .signup__part::before {
-    transition: background-color 0.3s ease-out, box-shadow 0.3s ease-out;
   }
   .signup__part[data-done]::before {
     animation: stop-reached 0.45s ease-out;
@@ -818,13 +827,11 @@ a:hover {
 .plan:has(input:checked)::after {
   content: "";
   position: absolute;
-  top: 0.95rem;
-  right: 0.9rem;
-  width: 0.8rem;
-  height: 0.8rem;
-  border-radius: 50%;
-  background: var(--falu);
-  box-shadow: 0 0 0 3px var(--snapshot), 0 0 0 4px rgba(31, 51, 71, 0.25);
+  top: 0.55rem;
+  right: 0.5rem;
+  width: 1.6rem;
+  height: 1.6rem;
+  background: var(--dot-2) center / 100% no-repeat;
 }
 .plan:has(input:focus-visible) {
   outline: 2px solid var(--falu);
@@ -890,7 +897,9 @@ a:hover {
 .add-button {
   padding: 0.55rem 1.1rem;
   background: transparent;
-  border: 2px dashed var(--river);
+  border: 2px solid transparent;
+  /* The short sides hold no whole tile: left open between the corners, not squeezed into dots. */
+  border-image: var(--frame) 16 / 16px round space;
   border-radius: 999px;
 }
 .text-button:hover,
@@ -907,8 +916,7 @@ a:hover {
   justify-content: space-between;
   margin: 0 0 0 -2.6rem;
   padding: 0.6rem 0 0.6rem 2.6rem;
-  background: color-mix(in srgb, var(--paper) 94%, transparent);
-  border-top: 1px dashed var(--river);
+  background: var(--rule) 0 0 / auto 6px round no-repeat color-mix(in srgb, var(--paper) 94%, transparent);
 }
 
 /* The receipt: a slip of paper taped into the journal, like the photographs. */
@@ -941,12 +949,12 @@ a:hover {
   justify-content: space-between;
   gap: 1rem;
   padding: 0.4rem 0;
-  border-bottom: 1px dashed var(--mist);
+  background: var(--rule) 0 100% / auto 6px round no-repeat;
 }
 .receipt .receipt__total {
   padding-top: 0.6rem;
   font-size: 1.3rem;
-  border-bottom: 0;
+  background: none;
 }
 .amount {
   font-variant-numeric: tabular-nums;
@@ -1015,7 +1023,7 @@ a:hover {
   padding: 2rem var(--gutter) 2.5rem;
 }
 .chapter + .chapter {
-  border-top: 1px dashed color-mix(in srgb, var(--river) 45%, transparent);
+  background: var(--rule) 0 0 / auto 6px round no-repeat;
 }
 main > .chapter:last-child {
   padding-bottom: 4rem;
@@ -1086,20 +1094,22 @@ main > .chapter:last-child {
   margin: 1rem 0;
   padding: 0 0 0 2.6rem;
 }
-.waypoints::before {
-  left: 0.7rem;
-  bottom: 1.4rem;
-  top: 1.4rem;
-}
 .waypoints li {
   position: relative;
   padding: 0.75rem 0;
+  --stop-x: -1.78rem;
+  --stop-y: 1.82rem;
+  --stop-size: 1.85rem;
 }
-.waypoints li::before {
-  left: -2.25rem;
-  top: 1.35rem;
-  width: 0.95rem;
-  height: 0.95rem;
+.waypoints li::after {
+  background-image: var(--strokes-short-1);
+  background-size: 16px 30px;
+}
+.waypoints li:nth-child(3n + 2)::after {
+  background-image: var(--strokes-short-2);
+}
+.waypoints li:nth-child(3n)::after {
+  background-image: var(--strokes-short-3);
 }
 .waypoints a {
   font-size: 1.55rem;
@@ -1117,7 +1127,7 @@ main > .chapter:last-child {
   align-items: baseline;
   gap: 1rem;
   padding: 0.7rem 0;
-  border-bottom: 1px dashed var(--mist);
+  background: var(--rule) 0 100% / auto 6px round no-repeat;
 }
 .documents__type {
   font-size: 0.85rem;
@@ -1132,7 +1142,7 @@ main > .chapter:last-child {
   grid-template-columns: minmax(8rem, 1fr) 2fr;
   gap: 1rem;
   padding: 0.55rem 0;
-  border-bottom: 1px dashed var(--mist);
+  background: var(--rule) 0 100% / auto 6px round no-repeat;
 }
 .facts dt {
   color: var(--ink-soft);
@@ -1257,7 +1267,7 @@ main > .chapter:last-child {
 .report-form__more[open] > summary {
   margin-bottom: 0.9rem;
 }
-/* The photos: a wide dashed field to tap, or to drop photos on, and the chosen ones as thumbnails. */
+/* The photos: a wide field in a painted frame to tap, or to drop photos on, and the chosen ones as thumbnails. */
 .photo-picker {
   display: grid;
   gap: 0.75rem;
@@ -1272,21 +1282,20 @@ main > .chapter:last-child {
   font-weight: 600;
   color: var(--blue);
   background: var(--snapshot);
-  border: 2px dashed var(--river);
+  border: 2px solid transparent;
+  border-image: var(--frame) 16 / 16px round;
   border-radius: 6px;
   cursor: pointer;
 }
 .photo-picker__zone:hover,
 .photo-picker__zone--over {
   background: var(--mist);
-  border-color: var(--blue);
 }
 /* While a report is being sent the field takes nothing. */
 .photo-picker__zone:has(input:disabled) {
   cursor: default;
   opacity: 0.6;
   background: var(--snapshot);
-  border-color: var(--river);
 }
 .photo-picker__zone:has(input:focus-visible) {
   outline: 2px solid var(--falu);
@@ -1400,6 +1409,16 @@ main > .chapter:last-child {
   margin: 1rem 0 0;
   font-size: 1.2rem;
   overflow-wrap: anywhere;
+}
+/* The painted rules are backgrounds, which browsers leave out on paper unless told to keep them. */
+@media print {
+  .receipt li,
+  .chapter + .chapter,
+  .documents li,
+  .facts div {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }
 /* Printed, the sign's page is the sign alone, big enough to read across a room. */
 @media print {
