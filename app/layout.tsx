@@ -5,6 +5,7 @@ import logo from "@/images/logotyp.png";
 import { MenuDisclosure } from "@/components/menu-disclosure";
 import { PageTopLink } from "@/components/page-top-link";
 import { FACEBOOK_URL, JOIN_HREF, navigation, sponsors } from "@/content/site";
+import "./watercolor.css";
 import "./globals.css";
 
 export const metadata: Metadata = {

@@ -270,9 +270,13 @@ function SectionBody({ section }: { section: Section }) {
  */
 type Stop = { readonly text: string; readonly href: string; readonly x: number; readonly y: number; readonly side?: "left" | "right" };
 
+/** A painted ring around the origin, about 13 in radius: its uneven edge, and the hole the painting shows through. */
+const RING =
+  "M12.1 -2.6Q13.4 -0.1 11.8 3.2Q10.3 6.5 8.9 8.3Q7.6 10.2 4.2 11.9Q0.7 13.7 -3.2 12.4Q-7.1 11.1 -9.4 8.8Q-11.7 6.5 -12.2 3.8Q-12.8 1.1 -12.7 -2.4Q-12.6 -6.0 -10.4 -8.5Q-8.1 -11.1 -4.7 -12.2Q-1.4 -13.4 2.3 -12.3Q5.9 -11.3 8.3 -8.2Q10.7 -5.1 12.1 -2.6ZM7.5 -2.7Q8.8 -0.9 8.1 1.2Q7.5 3.3 5.8 4.5Q4.1 5.8 1.4 6.2Q-1.4 6.5 -3.0 5.8Q-4.6 5.1 -5.7 3.5Q-6.8 1.8 -7.1 -0.1Q-7.4 -2.1 -6.1 -3.7Q-4.7 -5.3 -3.0 -6.4Q-1.3 -7.4 1.2 -7.7Q3.7 -7.9 5.0 -6.2Q6.3 -4.4 7.5 -2.7Z";
+
 /**
  * One route over one painting, in that painting's pixels: the dashed line drawing itself along the
- * river, a ring per waypoint, and the paper tags that link into the site.
+ * river, a painted ring per waypoint, and the paper tags that link into the site.
  */
 function RouteLayer({
   variant,
@@ -298,6 +302,10 @@ function RouteLayer({
         <defs>
           <mask id={mask} maskUnits="userSpaceOnUse">
             <path className="voyage__reveal" d={path} pathLength={1} />
+            {/* The line stops at each ring instead of running through its hole. */}
+            {stops.map((stop) => (
+              <circle key={stop.href} cx={stop.x} cy={stop.y} r={ring} />
+            ))}
           </mask>
         </defs>
         <g mask={`url(#${mask})`}>
@@ -305,7 +313,11 @@ function RouteLayer({
           <path className="voyage__path" d={path} />
         </g>
         {stops.map((stop, i) => (
-          <circle key={stop.href} className="voyage__ring" cx={stop.x} cy={stop.y} r={ring} style={{ animationDelay: `${0.9 + i * 0.45}s` }} />
+          <g key={stop.href} transform={`translate(${stop.x} ${stop.y}) rotate(${i * 80}) scale(${ring / 13})`}>
+            <g className="voyage__ring" style={{ animationDelay: `${0.9 + i * 0.45}s` }}>
+              <path d={RING} fillRule="evenodd" />
+            </g>
+          </g>
         ))}
       </svg>
       <ul className={`voyage__tags voyage__tags--${variant}`}>

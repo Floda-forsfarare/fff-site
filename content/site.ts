@@ -485,7 +485,7 @@ export const pages: readonly Page[] = [
     description: "Bli medlem i Floda Forsfarare, en aktiv och inkluderande kajakklubb i Dala-Floda med träningar för alla åldrar och nivåer.",
     art: art.medlem,
     intro:
-      "Gå med i en aktiv och inkluderande kajakklubb. Vi har träningar för alla åldrar och nivåer, på älven och i klubbens eget gym i Lissfors. Gymmet är öppet varje dag 06.00–22.00: du kommer in i klubbhuset med mobilen och i gymmet med en kod, bokar pass på högst en och en halv timme och kan få kvitto för friskvårdsbidrag. Är du ny på styrketräning får du en gratis introduktion.",
+      "Gå med i en aktiv och inkluderande kajakklubb. Vi har träningar för alla åldrar och nivåer, på älven och i klubbens eget gym i Lissfors. Gymmet är öppet varje dag 06.00–22.00: du kommer in i klubbhuset med mobilen och i gymmet med en kod, bokar pass på högst en och en halv timme och kan få kvitto för friskvårdsbidrag. Är du ny på styrketräning kan du boka en tid för en gratis introduktion.",
     sections: [
       {
         title: "Anmälan",
