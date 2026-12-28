@@ -323,17 +323,12 @@ a:hover {
 }
 .voyage__ring {
   fill: var(--falu);
-  stroke: var(--snapshot);
-  stroke-width: 6;
+  stroke: #7d2519;
+  stroke-width: 1.2;
   transform-box: fill-box;
   transform-origin: center;
   opacity: 0;
   animation: arrive 0.5s ease-out forwards;
-}
-.voyage__pigment {
-  fill: #7d2519;
-  fill-opacity: 0.4;
-  stroke: none;
 }
 
 /* Waypoints are paper tags tied to the route, like labels in a field journal. */
@@ -444,9 +439,6 @@ a:hover {
   .voyage__route--narrow .voyage__path {
     stroke-width: 12;
     stroke-dasharray: 50 34 38 40 56 32 42 36;
-  }
-  .voyage__route--narrow .voyage__ring {
-    stroke-width: 7;
   }
   /* The river runs up the picture, so tags hang beside their ring instead of above it. */
   .voyage__tags--narrow li {
